@@ -115,6 +115,12 @@ try {
  assert.match(await page.locator('#question-number').innerText(),/1 \/ 20/);
  assert.equal(await page.locator('#answers .answer').count()>1,true);
  await page.locator('#answers .answer').first().click();
+ const questionBeforeReload=await page.locator('#question-text').innerText();
+ await page.reload();
+ await page.getByRole('button',{name:'Продовжити тренування'}).click({timeout:45000});
+ assert.equal(await page.locator('#question-text').innerText(),questionBeforeReload);
+ assert.ok(await page.locator('#answers .answer').first().isDisabled());
+
  await page.locator('#next').click();
  assert.match(await page.locator('#question-number').innerText(),/2 \/ 20/);
  await page.locator('#favorite').click();
@@ -166,21 +172,27 @@ try {
  await page.reload();
  assert.equal(await page.locator('#prep-days input').first().isChecked(),true);
  await page.goto(root+'/intersections.html');
- await page.evaluate(()=>localStorage.removeItem('dru-intersection-seen-v1'));
+ await page.evaluate(()=>['seen','current','mistakes'].forEach(key=>localStorage.removeItem('dru-intersection-'+key+'-v1')));
  await page.reload();
  await page.locator('#intersection-topic').selectOption('tram');
  assert.match(await page.locator('#intersection-question').innerText(),/трамвай/);
- await page.locator('#intersection-options button').first().click();
+ await page.getByRole('button',{name:'Врахувати встановлені ПДР правила переваги трамвая'}).click();
  assert.match(await page.locator('#intersection-feedback').innerText(),/правил/);
  assert.equal(await page.locator('#scene-result').innerText(),'Трамвай має перевагу');
  assert.match(await page.locator('#intersection-rule').getAttribute('href'),/rules\/16$/);
  await page.locator('#intersection-topic').selectOption('traffic');
  assert.equal(await page.locator('#scene-result').isVisible(),false);
- await page.locator('#intersection-options button').nth(1).click();
+ await page.getByRole('button',{name:'Проїхати швидше, адже зелений'}).click();
  assert.equal(await page.locator('#scene-result').innerText(),'Пішохід проходить першим');
  const seenTraffic=new Set([await page.locator('#intersection-question').innerText()]);
  await page.reload();
- await page.locator('#intersection-topic').selectOption('traffic');
+ assert.equal(await page.locator('#intersection-question').innerText(),[...seenTraffic][0]);
+ assert.ok(await page.locator('#intersection-options button').first().isDisabled());
+ assert.ok(await page.locator('#intersection-review-start').isVisible());
+ await page.locator('#intersection-review-start').click();
+ assert.equal(await page.locator('#intersection-question').innerText(),[...seenTraffic][0]);
+ await page.locator('#intersection-review-exit').click();
+ await page.locator('#intersection-new').click();
  while(await page.locator('#intersection-new').isEnabled()){
   const question=await page.locator('#intersection-question').innerText();
   assert.ok(!seenTraffic.has(question),'Question repeated across reload or navigation');

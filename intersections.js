@@ -88,16 +88,51 @@ const nextButton = $('#intersection-new');
 const resetButton = $('#intersection-reset');
 let active = null;
 let answered = false;
+let answerIndex = null;
+let reversed = false;
+let reviewing = false;
+let reviewQueue = [];
+const savedMistakes = D.load('intersection-mistakes-v1', []);
+const mistakes = new Set(Array.isArray(savedMistakes) ? savedMistakes : []);
+
+function updateReview(){
+ const missed = bank.filter(item => mistakes.has(item.id));
+ $('#intersection-review').hidden = !missed.length && !reviewing;
+ $('#intersection-review-exit').hidden = !reviewing;
+ $('#intersection-review-start').hidden = reviewing || !missed.length;
+ const topics = new Map();
+ for (const item of missed){
+  const label = topicSelect.querySelector('option[value="'+item.topic+'"]')?.textContent || item.topic;
+  topics.set(label,(topics.get(label)||0)+1);
+ }
+ const list = $('#intersection-mistakes');
+ list.replaceChildren();
+ for(const [label,count] of topics){
+  const line=document.createElement('li');
+  line.textContent=label+' · '+count;
+  list.append(line);
+ }
+}
+
+function saveCurrent(){
+ if(reviewing)return;
+ D.store('intersection-current-v1',active ? {
+  id:active.id,topic:topicSelect.value,answerIndex,reversed,
+ } : null);
+}
 
 function currentBank() {
  const topic = topicSelect.value;
  return bank.filter(item => !topic || item.topic === topic);
 }
 
-function next() {
+function next(resume = null) {
  const pool = currentBank();
- active = pool.find(item => !seen.has(item.id)) || null;
+ active = reviewing ? reviewQueue.shift() || null :
+  (resume && pool.find(item => item.id === resume.id)) || pool.find(item => !seen.has(item.id)) || null;
  answered = false;
+ reversed = resume ? resume.reversed === true : Math.random() < 0.5;
+ answerIndex = resume && (resume.answerIndex === 0 || resume.answerIndex === 1) ? resume.answerIndex : null;
  const done = pool.filter(item => seen.has(item.id)).length;
  $('#intersection-counter').textContent = 'Переглянуто: ' + done + ' з ' + pool.length;
  $('#intersection-feedback').textContent = '';
@@ -105,21 +140,23 @@ function next() {
  $('#intersection-options').replaceChildren();
  $('#intersection-scene').hidden = !active;
  $('#intersection-rule').hidden = true;
- resetButton.hidden = Boolean(active);
+ resetButton.hidden = Boolean(active) || reviewing;
  nextButton.disabled = !active;
  if (!active) {
-  $('#intersection-question').textContent = 'Усі ситуації в цій добірці переглянуто';
+  $('#intersection-question').textContent = reviewing ? 'Повторення завершено' : 'Усі ситуації в цій добірці переглянуто';
+  saveCurrent();
+  updateReview();
   return;
  }
- seen.add(active.id);
- D.store('intersection-seen-v1', [...seen]);
- $('#intersection-counter').textContent = 'Ситуація ' + (done + 1) + ' з ' + pool.length + ' · ' + (pool.length - done - 1) + ' ще не переглянуто';
+ if(!reviewing){seen.add(active.id);D.store('intersection-seen-v1',[...seen]);}
+ $('#intersection-counter').textContent = reviewing ? 'Робота над помилками · залишилося ' + (reviewQueue.length+1) : 'Переглянуто: ' + pool.filter(item=>seen.has(item.id)).length + ' з ' + pool.length;
+ saveCurrent();
  drawScene(active);
  $('#intersection-sign').textContent = active.icon;
  $('#intersection-sign').hidden = !active.icon;
  $('#intersection-question').textContent = active.question;
  const options = active.answers.map((text, index) => ({text, correct: index === 0}));
- if (Math.random() < 0.5) options.reverse();
+ if (reversed) options.reverse();
  for (const option of options) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -128,15 +165,25 @@ function next() {
   button.onclick = () => choose(option, options);
   $('#intersection-options').append(button);
  }
+ if(answerIndex!==null)choose(options[answerIndex],options,true);
+ updateReview();
 }
 
-function choose(option, options) {
+function choose(option, options, restored = false) {
  if (answered) return;
  answered = true;
  revealScene(active);
- const history = D.load('intersection-history', []);
- const entry = {date: new Date().toISOString(), topic: active.topic, correct: option.correct};
- D.store('intersection-history', [...(Array.isArray(history) ? history : []), entry].slice(-100));
+ if(!restored){
+  answerIndex=options.indexOf(option);
+  if(!option.correct)mistakes.add(active.id);
+  else if(reviewing)mistakes.delete(active.id);
+  D.store('intersection-mistakes-v1',[...mistakes]);
+  updateReview();
+  saveCurrent();
+  const history = D.load('intersection-history', []);
+  const entry = {date: new Date().toISOString(), topic: active.topic, correct: option.correct};
+  D.store('intersection-history', [...(Array.isArray(history) ? history : []), entry].slice(-100));
+ }
  Array.from($('#intersection-options').children).forEach((button, index) => {
   button.disabled = true;
   button.classList.toggle('correct', options[index].correct);
@@ -151,7 +198,17 @@ resetButton.onclick = () => {
  D.store('intersection-seen-v1', [...seen]);
  next();
 };
-nextButton.onclick = next;
-topicSelect.onchange = next;
-next();
+nextButton.onclick = () => next();
+topicSelect.onchange = () => { reviewing=false; next(); };
+$('#intersection-review-start').onclick = () => {
+ reviewing=true;
+ reviewQueue=bank.filter(item=>mistakes.has(item.id));
+ next();
+};
+$('#intersection-review-exit').onclick = () => { reviewing=false; next(D.load('intersection-current-v1',null)); };
+const savedCurrent = D.load('intersection-current-v1', null);
+if(savedCurrent && Array.from(topicSelect.options).some(option=>option.value===savedCurrent.topic)){
+ topicSelect.value=savedCurrent.topic;
+}
+next(savedCurrent);
 })();

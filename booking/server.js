@@ -78,6 +78,7 @@ async function init(){const c=await pool.connect();try{await c.query('BEGIN');
  await c.query('ALTER TABLE booking_appointments ADD COLUMN IF NOT EXISTS duration_min integer NOT NULL DEFAULT 60');
  await c.query('ALTER TABLE booking_appointments ADD COLUMN IF NOT EXISTS policy_24h_accepted_at timestamptz');
  await c.query('ALTER TABLE booking_appointments ADD COLUMN IF NOT EXISTS updated_at timestamptz');
+ await c.query("ALTER TABLE booking_appointments ADD COLUMN IF NOT EXISTS instructor_note varchar(500) NOT NULL DEFAULT ''");
  await c.query(`CREATE TABLE IF NOT EXISTS booking_events(id bigserial PRIMARY KEY, appointment_id bigint NOT NULL REFERENCES booking_appointments(id), action varchar(25) NOT NULL, prior_day date,prior_start integer,new_day date,new_start integer,performed_by varchar(20) NOT NULL,created_at timestamptz NOT NULL DEFAULT now())`);
  await c.query("CREATE UNIQUE INDEX IF NOT EXISTS uq_active_appointment ON booking_appointments(day,start_min) WHERE status='confirmed'");
  await c.query('COMMIT');console.log('Booking database ready')
@@ -134,7 +135,8 @@ app.post('/api/book',async(req,res)=>{
  const r=await c.query("INSERT INTO booking_appointments(day,start_min,duration_min,student_name,phone,note,code,status,policy_24h_accepted_at) VALUES($1,$2,$3,$4,$5,$6,$7,'confirmed',now()) RETURNING id",[date,start,duration,name,phone,note,code]);
  await c.query('COMMIT');
  console.info('conversion site=drive-time event=booking_confirmed');
- res.status(201).json({ok:true,date,time:hhmm(start),duration,timezone:TIME_ZONE})
+ res.set('Cache-Control','no-store');
+ res.status(201).json({ok:true,date,time:hhmm(start),duration,timezone:TIME_ZONE,manageCode:code})
  }catch(e){await c.query('ROLLBACK').catch(()=>{});console.error('book failed',e.code||e.message);errs(res,e.code==='23505'?409:503,e.code==='23505'?'Цей час уже зайнятий':'Не вдалося підтвердити запис')}finally{c.release()}
 });
 
@@ -163,7 +165,7 @@ const startsAtMillis=(day,start)=>Date.parse(day+'T00:00:00Z')+start*60000-kyivO
 const hoursBefore=(day,start)=>Math.floor((startsAtMillis(day,start)-Date.now())/3600000*10)/10;
 const canManage=row=>row.status==='confirmed'&&startsAtMillis(row.day,row.start_min)-Date.now()>=24*3600000;
 const getManage=async(client,body,lock=false)=>{
- const q=await client.query("SELECT id::text,code,phone,student_name,to_char(day,'YYYY-MM-DD') AS day,start_min,duration_min,status FROM booking_appointments WHERE code=$1"+(lock?" FOR UPDATE":""),[String(body.code).toUpperCase()]);
+ const q=await client.query("SELECT id::text,code,phone,student_name,instructor_note,to_char(day,'YYYY-MM-DD') AS day,start_min,duration_min,status FROM booking_appointments WHERE code=$1"+(lock?" FOR UPDATE":""),[String(body.code).toUpperCase()]);
  const row=q.rows[0];if(!row||phoneDigits(body.phone)!==phoneDigits(row.phone))return null;return row;
 };
 const manageCheck=(req,res,next)=>{if(limit('manage:'+req.ip,16,3600000))return errs(res,429,'Забагато спроб. Повтори пізніше');if(!validManage(req.body))return errs(res,400,'Перевір код запису та номер телефону');next()};
@@ -172,6 +174,14 @@ app.post('/api/manage/lookup',manageCheck,async(req,res)=>{
  res.set('Cache-Control','no-store');
  res.json({ok:true,booking:{name:row.student_name,date:row.day,time:hhmm(row.start_min),end:hhmm(row.start_min+row.duration_min),duration:row.duration_min,status:row.status,canChange:canManage(row),hoursLeft:Math.max(0,hoursBefore(row.day,row.start_min))}});
  }catch(e){console.error('manage lookup',e.message);errs(res,503,'Не вдалося відкрити запис')}
+});
+app.post('/api/manage/lesson-note',manageCheck,async(req,res)=>{
+ res.set('Cache-Control','no-store');
+ try{
+  const row=await getManage(pool,req.body);
+  if(!row)return errs(res,404,'Запис не знайдено');
+  res.json({note:row.instructor_note});
+ }catch(error){console.error('lesson note lookup',error.code);errs(res,503,'Не вдалося відкрити нотатку')}
 });
 app.post('/api/manage/cancel',manageCheck,async(req,res)=>{
  const c=await pool.connect();try{await c.query('BEGIN');const row=await getManage(c,req.body,true);
@@ -225,7 +235,7 @@ app.get('/api/admin/state',admin,async(req,res)=>{try{
  pool.query('SELECT dow,enabled,start_min,end_min FROM booking_weekly ORDER BY dow'),
  pool.query("SELECT to_char(day,'YYYY-MM-DD') as day,closed,start_min,end_min FROM booking_overrides WHERE day>=CURRENT_DATE-1 ORDER BY day LIMIT 150"),
  pool.query("SELECT to_char(day,'YYYY-MM-DD') as day,start_min,duration_min FROM booking_blocks WHERE day>=CURRENT_DATE-1 ORDER BY day,start_min LIMIT 1000"),
- pool.query("SELECT id::text,to_char(day,'YYYY-MM-DD') as day,start_min,duration_min,student_name,phone,note,code,status,created_at FROM booking_appointments WHERE day>=CURRENT_DATE-15 ORDER BY day,start_min LIMIT 1000"),
+ pool.query("SELECT id::text,to_char(day,'YYYY-MM-DD') as day,start_min,duration_min,student_name,phone,note,instructor_note,code,status,created_at FROM booking_appointments WHERE day>=CURRENT_DATE-15 ORDER BY day,start_min LIMIT 1000"),
  setting()
  ]);res.set('Cache-Control','no-store');res.json({weekly:weekly.rows,overrides:overrides.rows,blocks:blocks.rows,bookings:bookings.rows,duration:configuration,timezone:TIME_ZONE})
  }catch(e){console.error('admin-state',e.message);errs(res,503,'Помилка читання розкладу')}});
@@ -237,6 +247,16 @@ app.put('/api/admin/weekly',admin,async(req,res)=>{
 app.put('/api/admin/override',admin,async(req,res)=>{const date=txt(req.body.date,10),closed=req.body.closed,start=asInt(req.body.start,360),end=asInt(req.body.end,1260);if(!dt(date)||date<dateAdd(nowKyiv().date,-1)||date>dateAdd(nowKyiv().date,365)||typeof closed!=='boolean'||!validHours(start,end,30))return errs(res,400,'Невірні дані дня');try{await pool.query('INSERT INTO booking_overrides(day,closed,start_min,end_min) VALUES($1,$2,$3,$4) ON CONFLICT(day) DO UPDATE SET closed=$2,start_min=$3,end_min=$4',[date,closed,start,end]);res.json({ok:true,note:'Існуючі записи залишаються — за потреби скасуйте їх окремо.'})}catch{errs(res,503,'Не вдалося змінити день')}});
 app.delete('/api/admin/override',admin,async(req,res)=>{const day=txt(req.body.date,10);if(!dt(day))return errs(res,400,'Невірна дата');try{await pool.query('DELETE FROM booking_overrides WHERE day=$1',[day]);res.json({ok:true})}catch{errs(res,503,'Не вдалося видалити виняток')}});
 app.put('/api/admin/block',admin,async(req,res)=>{const date=txt(req.body.date,10),start=m(req.body.time),blocked=req.body.blocked;if(!dt(date)||start===null||typeof blocked!=='boolean')return errs(res,400,'Невірний час');try{if(blocked){const size=await setting();await pool.query('INSERT INTO booking_blocks(day,start_min,duration_min) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[date,start,size])}else await pool.query('DELETE FROM booking_blocks WHERE day=$1 AND start_min=$2',[date,start]);res.json({ok:true})}catch{errs(res,503,'Не вдалося змінити слот')}});
+app.post('/api/admin/lesson-note',admin,async(req,res)=>{
+ const id=String(req.body.id||'');
+ const note=req.body.note;
+ if(!/^\d{1,18}$/.test(id)||typeof note!=='string'||note.length>500)return errs(res,400,'Перевір номер запису й довжину нотатки');
+ try{
+  const result=await pool.query('UPDATE booking_appointments SET instructor_note=$1 WHERE id=$2',[note.trim(),id]);
+  if(!result.rowCount)return errs(res,404,'Запис не знайдено');
+  res.json({ok:true});
+ }catch(error){console.error('lesson note update',error.code);errs(res,503,'Не вдалося зберегти нотатку')}
+});
 app.post('/api/admin/cancel',admin,async(req,res)=>{const id=String(req.body.id||'');if(!/^\d+$/.test(id))return errs(res,400,'Невірний номер запису');try{const result=await pool.query("UPDATE booking_appointments SET status='cancelled' WHERE id=$1 AND status='confirmed' RETURNING id",[id]);if(!result.rowCount)return errs(res,404,'Активний запис не знайдено');res.json({ok:true})}catch{errs(res,503,'Не вдалося скасувати запис')}});
 function csvCell(value) {
  const cell=String(value??'');
