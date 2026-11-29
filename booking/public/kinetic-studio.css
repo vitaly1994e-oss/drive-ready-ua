@@ -90,3 +90,14 @@ html[data-theme=dark] .logo-text>span{color:#ff9b7d!important}
 @media(max-width:850px){.hero{margin-top:12px;padding:26px 20px;min-height:0}.hero-visual{transform:none}.top-content{gap:8px}}
 @media(max-width:640px){.hero{border-radius:24px;padding:25px 16px}.hero h1{font-size:clamp(40px,9vw,62px)}.hero-visual{max-height:365px}.drive-flag{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.hero-visual,.date-button,.time-button,.primary-btn,.hero-visual-dot{animation:none!important;transition:none!important}}
+
+.booking-faq{margin-block:22px;padding:clamp(16px,3vw,28px)}
+.booking-faq summary{min-height:44px;padding-block:10px;cursor:pointer;font-weight:700}
+.booking-faq p{margin:0 0 10px}
+#booking{scroll-margin-top:64px}
+@media(max-width:640px){
+ body:has(#booking) .hero-visual{display:none}
+ body:has(#booking) .hero .drive-flag{display:none}
+ body:has(#booking) .hero h1{font-size:clamp(2rem,10vw,3rem)}
+ body:has(#booking) .hero-primary{min-height:48px;width:100%;text-align:center;justify-content:center}
+}
