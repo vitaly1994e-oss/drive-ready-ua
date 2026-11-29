@@ -82,3 +82,10 @@ html[data-theme=light] body{background-image:radial-gradient(ellipse at 90% 6%,#
 /* Keep the benefits readable without an auto-scrolling strip. */
 .edu-ticker-track{width:auto;justify-content:center;flex-wrap:wrap;gap:8px 26px;padding:12px 18px;animation:none}
 @media(max-width:600px){.edu-ticker-track{justify-content:flex-start;font-size:.8rem;letter-spacing:.04em}}
+
+@media(max-width:600px){
+ .hero-premium .hero-copy{min-width:0}
+ .hero-premium h1{font-size:clamp(2rem,9vw,3.2rem);line-height:1.07}
+ .hero-premium .hero-actions{display:grid;grid-template-columns:1fr}
+ .hero-premium .hero-actions .button{min-height:48px;justify-content:center;text-align:center}
+}

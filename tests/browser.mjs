@@ -16,6 +16,7 @@ try {
  assert.equal(await page.locator('.premium-footer').count(),1);
  assert.ok(await page.locator('#nav-links a[href="quiz.html"]').count()>0);
  assert.ok(await page.locator('.hero-actions a[href="routes.html"]').count()>0);
+ assert.equal(await page.locator('.hero-actions .primary').getAttribute('href'),'quiz.html?start=diagnostic');
  assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
  await page.locator('#theme-toggle').click();
  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
