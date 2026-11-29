@@ -166,6 +166,8 @@ try {
  await page.reload();
  assert.equal(await page.locator('#prep-days input').first().isChecked(),true);
  await page.goto(root+'/intersections.html');
+ await page.evaluate(()=>localStorage.removeItem('dru-intersection-seen-v1'));
+ await page.reload();
  await page.locator('#intersection-topic').selectOption('tram');
  assert.match(await page.locator('#intersection-question').innerText(),/трамвай/);
  await page.locator('#intersection-options button').first().click();
@@ -175,7 +177,20 @@ try {
  await page.locator('#intersection-topic').selectOption('traffic');
  assert.equal(await page.locator('#scene-result').isVisible(),false);
  await page.locator('#intersection-options button').nth(1).click();
- assert.equal(await page.locator('#scene-result').innerText(),'Стоп перед лінією');
+ assert.equal(await page.locator('#scene-result').innerText(),'Пішохід проходить першим');
+ const seenTraffic=new Set([await page.locator('#intersection-question').innerText()]);
+ await page.reload();
+ await page.locator('#intersection-topic').selectOption('traffic');
+ while(await page.locator('#intersection-new').isEnabled()){
+  const question=await page.locator('#intersection-question').innerText();
+  assert.ok(!seenTraffic.has(question),'Question repeated across reload or navigation');
+  seenTraffic.add(question);
+  await page.locator('#intersection-new').click();
+ }
+ assert.ok(seenTraffic.size>=5);
+ assert.equal(await page.locator('#intersection-reset').isVisible(),true);
+ await page.locator('#intersection-reset').click();
+ assert.match(await page.locator('#intersection-question').innerText(),/червоне світло/);
 
  await page.goto(root+'/instructor.html');
  await page.locator('#student').fill('Навчальний курсант');

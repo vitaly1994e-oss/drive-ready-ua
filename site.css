@@ -328,3 +328,6 @@ html[data-theme=light] .premium-visual{border-color:#d8e6de}
 #route-image-error p{padding:16px 0 4px;margin:0}
 @media(max-width:540px){#route-fullscreen-dialog .route-select-strip{display:none}}
 @media print{.route-numbers,#route-share-status,#route-share-url{display:none!important}}
+
+#intersection-scene[hidden],#intersection-sign[hidden],#intersection-reset[hidden]{display:none}
+#scene-actors[data-position="north"] .scene-actor{top:12%;right:47%}
