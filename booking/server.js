@@ -107,6 +107,16 @@ app.get('/api/ends',async(req,res)=>{
   res.set('Cache-Control','no-store');res.json({date,start:hhmm(start),ends:all});
  }catch(e){console.error('end options failed',e.message);errs(res,503,'Не вдалося перевірити вільний проміжок')}
 });
+// The request carries no payload, credentials or visitor identifiers.
+const trainingOrigin='https://drive-ready-ua.onrender.com';
+app.post('/metrics/practice-start',(req,res)=>{
+ if(req.get('Origin')!==trainingOrigin)return res.sendStatus(403);
+ res.set({'Access-Control-Allow-Origin':trainingOrigin,'Cache-Control':'no-store','X-Robots-Tag':'noindex'});
+ if(limit('conversion:training-started',180,60000))return res.sendStatus(429);
+ console.info('conversion site=drive-ready-ua event=training_started');
+ return res.status(204).end();
+});
+
 app.post('/api/book',async(req,res)=>{
  if(limit('book:'+req.ip,12,3600000))return errs(res,429,'Забагато спроб. Повтори пізніше');
  if(req.body.website)return errs(res,400,'Заявку відхилено');
@@ -122,7 +132,9 @@ app.post('/api/book',async(req,res)=>{
  if(picked.status!=='free'){await c.query('ROLLBACK');return errs(res,409,'Цей час уже зайнятий. Обери інший')}
  const code=crypto.randomBytes(5).toString('hex').toUpperCase();
  const r=await c.query("INSERT INTO booking_appointments(day,start_min,duration_min,student_name,phone,note,code,status,policy_24h_accepted_at) VALUES($1,$2,$3,$4,$5,$6,$7,'confirmed',now()) RETURNING id",[date,start,duration,name,phone,note,code]);
- await c.query('COMMIT');res.status(201).json({ok:true,date,time:hhmm(start),duration,timezone:TIME_ZONE})
+ await c.query('COMMIT');
+ console.info('conversion site=drive-time event=booking_confirmed');
+ res.status(201).json({ok:true,date,time:hhmm(start),duration,timezone:TIME_ZONE})
  }catch(e){await c.query('ROLLBACK').catch(()=>{});console.error('book failed',e.code||e.message);errs(res,e.code==='23505'?409:503,e.code==='23505'?'Цей час уже зайнятий':'Не вдалося підтвердити запис')}finally{c.release()}
 });
 

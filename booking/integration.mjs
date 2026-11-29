@@ -98,3 +98,15 @@ test('Invalid dates and malformed JSON return client errors without caching', as
  assert.equal(malformed.headers.get('cache-control'), 'no-store');
  assert.deepEqual(malformed.body, {error: 'Невірний JSON'});
 });
+
+test('Training start accepts a bodyless signal from the public training site', async () => {
+ const endpoint = base+'/metrics/practice-start';
+ const origin = 'https://drive-ready-ua.onrender.com';
+ const rejected = await fetch(endpoint,{method:'POST',headers:{Origin:'https://example.org'}});
+ assert.equal(rejected.status,403);
+ const accepted = await fetch(endpoint,{method:'POST',headers:{Origin:origin}});
+ assert.equal(accepted.status,204);
+ assert.equal(accepted.headers.get('access-control-allow-origin'),origin);
+ assert.equal(accepted.headers.get('set-cookie'),null);
+ assert.equal(await accepted.text(),'');
+});
