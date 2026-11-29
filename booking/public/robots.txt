@@ -3,5 +3,6 @@ Allow: /
 Disallow: /api/
 Disallow: /admin.html
 Disallow: /manage.html
+Disallow: /reschedule.html
 
 Sitemap: https://drive-time-booking-ov62.onrender.com/sitemap.xml

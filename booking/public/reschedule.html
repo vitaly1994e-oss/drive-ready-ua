@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="/booking-v3.css">
+<link rel="stylesheet" href="/manage.css">
+<title>Перенести заняття — DRIVE TIME</title>
+<script src="/reschedule.js" defer></script>
+</head>
+<body>
+<main class="wrap manage-main">
+  <div class="manage-intro"><a href="/">← DRIVE TIME</a><h1>Перенести заняття</h1><p>Самостійне перенесення доступне щонайменше за 24 години до початку.</p></div>
+  <section class="panel manage-panel">
+    <form id="verify">
+      <label for="phone">Номер телефону, вказаний під час запису</label>
+      <input id="phone" type="tel" autocomplete="tel" maxlength="30" required>
+      <button class="primary-btn" type="submit">Відкрити запис</button>
+    </form>
+    <p id="current" role="status"></p>
+    <button id="show-note" class="text-button hidden" type="button" aria-controls="lesson-note" aria-expanded="false">Відкрити нотатку інструктора</button>
+    <p id="lesson-note" class="hidden" role="status"></p>
+    <form id="move" class="hidden">
+      <label for="date">Нова дата</label><input id="date" type="date" required>
+      <label for="time">Вільний час</label><select id="time" required disabled></select>
+      <button class="primary-btn" type="submit" disabled>Підтвердити перенесення</button>
+    </form>
+    <p id="status" role="status"></p>
+  </section>
+</main>
+</body>
+</html>

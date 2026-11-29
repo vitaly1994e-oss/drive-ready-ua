@@ -331,3 +331,5 @@ html[data-theme=light] .premium-visual{border-color:#d8e6de}
 
 #intersection-scene[hidden],#intersection-sign[hidden],#intersection-reset[hidden]{display:none}
 #scene-actors[data-position="north"] .scene-actor{top:12%;right:47%}
+
+#intersection-review[hidden],#intersection-review-start[hidden],#intersection-review-exit[hidden]{display:none}

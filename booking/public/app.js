@@ -168,6 +168,11 @@ $('#booking-form').addEventListener('submit',async e=>{
   state.receipt=receipt;$('#confirm-student').textContent=name;$('#confirm-date').textContent=human(receipt.date);
   $('#confirm-time').textContent=receipt.time+'—'+hm(toMinutes(receipt.time)+receipt.duration)+' · '+durationShort(receipt.duration);
   setupCalendarLinks(receipt);
+  const rescheduleLink=$('#reschedule-link');
+  const canReschedule=/^[A-F0-9]{10}$/.test(receipt.manageCode);
+  rescheduleLink.classList.toggle('hidden',!canReschedule);
+  if(canReschedule)rescheduleLink.href='/reschedule.html#'+receipt.manageCode;
+  else rescheduleLink.removeAttribute('href');
   $('#booking-success').classList.remove('hidden');$('#details').classList.add('hidden');
   resetSelection();await fetchDates();$('#booking-success').scrollIntoView({behavior:'smooth',block:'center'})
  }catch(e){error(e.message);if(e.status===409){resetSelection();await fetchDates()}}

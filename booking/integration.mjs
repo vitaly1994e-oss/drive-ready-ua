@@ -58,7 +58,8 @@ test('Two simultaneous students cannot reserve the same lesson',async()=>{
 test('Students see their scheduled lessons using phone alone; no codes or names disclosed',async()=>{
  const info=await req('/api/info');const d1=dateAdd(info.body.today,4),d2=dateAdd(info.body.today,5);
  const b={date:d1,time:'06:00',durationMinutes:120,name:'Student Lookup Test',phone,note:'Private notes',website:'',policyAccepted:true};
- const a=await req('/api/book',json('POST',b));assert.equal(a.status,201);assert.ok(!('code' in a.body));
+ const a=await req('/api/book',json('POST',b));assert.equal(a.status,201);assert.match(a.body.manageCode,/^[A-F0-9]{10}$/);
+ assert.equal(a.headers.get('cache-control'),'no-store');
  const b2=await req('/api/book',json('POST',{...b,date:d2,time:'09:00'}));assert.equal(b2.status,201);
  const lookup=await req('/api/my-lessons',json('POST',{phone:'067 123 45 67'}));
  assert.equal(lookup.status,200);
@@ -79,6 +80,27 @@ test('Students see their scheduled lessons using phone alone; no codes or names 
  const admin=await req('/api/admin/state',{headers:{Cookie:cookie}});assert.equal(admin.status,200);
  const records=admin.body.bookings.filter(x=>x.student_name==='Student Lookup Test'&&x.status==='confirmed');
  assert.equal(records.length,2);
+ const credentials={phone,code:a.body.manageCode};
+ const receipt=await req('/api/manage/lookup',json('POST',credentials));
+ assert.equal(receipt.status,200);assert.equal(receipt.body.booking.canChange,true);
+ assert.ok(!('instructor_note' in receipt.body.booking));
+ const wrongPhone=await req('/api/manage/lesson-note',json('POST',{...credentials,phone:'+380998887766'}));
+ assert.equal(wrongPhone.status,404);
+ const target=records.find(x=>x.code===credentials.code);
+ const note='Наступного разу повторити паркування';
+ const writeWithoutAuth=await req('/api/admin/lesson-note',json('POST',{id:target.id,note}));
+ assert.equal(writeWithoutAuth.status,401);
+ const writeNote=await req('/api/admin/lesson-note',json('POST',{id:target.id,note},cookie));
+ assert.equal(writeNote.status,200);
+ const lessonNote=await req('/api/manage/lesson-note',json('POST',credentials));
+ assert.equal(lessonNote.status,200);assert.deepEqual(lessonNote.body,{note});
+ assert.equal(lessonNote.headers.get('cache-control'),'no-store');
+ const moved=await req('/api/manage/reschedule',json('POST',{...credentials,date:d2,time:'13:00',durationMinutes:120}));
+ assert.equal(moved.status,200);assert.equal(moved.body.time,'13:00');
+ const movedLookup=await req('/api/my-lessons',json('POST',{phone}));
+ assert.ok(movedLookup.body.lessons.some(x=>x.date===d2&&x.time==='13:00'));
+ assert.ok(!JSON.stringify(movedLookup.body).includes(note));
+
  for(const record of records){
   const cancelled=await req('/api/admin/cancel',json('POST',{id:record.id},cookie));assert.equal(cancelled.status,200);
  }

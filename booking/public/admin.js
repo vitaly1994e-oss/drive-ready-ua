@@ -86,6 +86,24 @@ function renderBookings(){
   items.forEach((v,i)=>{const td=el('td',v,i===5&&b.status==='cancelled'?'cancelled':'');row.append(td)});
   const last=el('td');
   if(b.status==='confirmed'){const btn=el('button','Скасувати','danger');btn.onclick=async()=>{if(!confirm('Скасувати заняття '+b.day+' о '+time(b.start_min)+' для '+b.student_name+' (тривалість '+duration+' хв)? Увесь час заняття знову стане вільним.'))return;try{await post('/api/admin/cancel',{id:b.id});await sync();say('Запис скасовано. Годину звільнено.')}catch(e){say(e.message)}};last.append(btn)}
+  const details=el('details');
+  const field=document.createElement('textarea');
+  field.maxLength=500;
+  field.value=b.instructor_note||'';
+  field.setAttribute('aria-label','Нотатка для учня '+b.student_name);
+  const save=el('button','Зберегти нотатку');
+  save.type='button';
+  save.onclick=async()=>{
+   save.disabled=true;
+   try{
+    await post('/api/admin/lesson-note',{id:b.id,note:field.value});
+    b.instructor_note=field.value.trim();
+    say('Нотатку збережено. Учень може відкрити її за захищеним посиланням.');
+   }catch(error){say(error.message)}
+   finally{save.disabled=false}
+  };
+  details.append(el('summary','Нотатка для учня'),field,save);
+  last.append(details);
   row.append(last);tbody.append(row)
  }
 }
