@@ -333,3 +333,79 @@ html[data-theme=light] .premium-visual{border-color:#d8e6de}
 #scene-actors[data-position="north"] .scene-actor{top:12%;right:47%}
 
 #intersection-review[hidden],#intersection-review-start[hidden],#intersection-review-exit[hidden]{display:none}
+
+
+.fundraiser-slot { margin-block: clamp(1.5rem, 4vw, 3.5rem); }
+.fundraiser-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(1rem, 4vw, 3rem);
+  align-items: center;
+  padding: clamp(1.15rem, 4vw, 3rem);
+  border: 1px solid var(--fund-border);
+  border-radius: 1.4rem;
+  box-shadow: 0 14px 40px #0003;
+  background: var(--fund-bg);
+  color: var(--fund-text);
+  text-align: left;
+}
+.fundraiser-banner .fundraiser-label {
+  margin: 0 0 .65rem;
+  color: var(--fund-accent);
+  font-size: .8rem;
+  font-weight: 750;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+}
+.fundraiser-banner h2 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(1.55rem, 3.3vw, 2.8rem);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.fundraiser-banner .fundraiser-copy { margin: .7rem 0 1rem; color: var(--fund-muted); }
+.fundraiser-banner .fundraiser-goal { margin: 0 0 1rem; }
+.fundraiser-banner .fundraiser-goal strong {
+  display: block;
+  color: var(--fund-accent);
+  font-size: clamp(1.7rem, 4vw, 3rem);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.fundraiser-banner .fundraiser-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .65rem 1rem;
+  border-radius: .7rem;
+  background: var(--fund-accent);
+  color: var(--fund-button-text);
+  font-weight: 750;
+  text-decoration: none;
+}
+.fundraiser-banner .fundraiser-action:hover { text-decoration: underline; }
+.fundraiser-banner .fundraiser-action:focus-visible { outline: 3px solid var(--fund-accent); outline-offset: 4px; }
+.fundraiser-banner .fundraiser-qr { margin: 0; text-align: center; }
+.fundraiser-banner .fundraiser-qr img {
+  display: block;
+  width: clamp(8rem, 15vw, 10rem);
+  height: auto;
+  margin: auto;
+  border-radius: .55rem;
+}
+.fundraiser-banner .fundraiser-qr figcaption { margin-top: .4rem; color: var(--fund-muted); font-size: .8rem; }
+@media (max-width: 34rem) {
+  .fundraiser-banner { grid-template-columns: minmax(0, 1fr); }
+  .fundraiser-banner .fundraiser-action { display: flex; }
+  .fundraiser-banner .fundraiser-qr { justify-self: center; }
+}
+.fundraiser-banner {
+  --fund-border: #506b85;
+  --fund-text: #f1f8ff;
+  --fund-muted: #c6daed;
+  --fund-accent: #a3e0ff;
+  --fund-button-text: #09243b;
+  --fund-bg: repeating-linear-gradient(118deg, transparent 0 48px, #8dcfff0b 49px 51px, transparent 52px 95px), linear-gradient(120deg,#101d34,#164567);
+}
