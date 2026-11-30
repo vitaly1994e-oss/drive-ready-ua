@@ -13,7 +13,7 @@ const links=[
 ["ads.html","Автошколам"],["https://drive-time-booking-ov62.onrender.com/","Запис на водіння"]
 ];
 const main=links.slice(0,5),more=links.slice(5);
-function navLink([href,label]){const a=document.createElement('a');a.href=href.startsWith('https://')?href:'/'+href;a.textContent=label;const path=location.pathname.split('/').pop()||'index.html';if(href===path)a.setAttribute('aria-current','page');return a}
+function navLink([href,label]){const a=document.createElement('a');a.href=/^(https:\/\/|mailto:)/.test(href)?href:'/'+href;a.textContent=label;const path=location.pathname.split('/').pop()||'index.html';if(href===path)a.setAttribute('aria-current','page');return a}
 function menu(){const header=$('#site-header');if(!header)return;
 const bar=document.createElement('div');bar.className='topbar';
 const wrap=document.createElement('div');wrap.className='container nav';
@@ -43,9 +43,36 @@ const container=document.createElement('div');container.className='container pre
 const left=document.createElement('div');left.className='footer-intro';
 left.innerHTML='<a class="brand" href="/index.html"><span class="brand-mark">↗</span><span class="brand-wordmark">DRIVE<span>READY</span><small>UA</small></span></a><p>Безкоштовна підготовка до іспитів з водіння. Теорія, практика та маршрути — в одному місці.</p>';
 const columns=document.createElement('div');columns.className='footer-columns';
-const groups=[['Підготовка',[["quiz.html","Тести ПДР"],["routes.html","Маршрути МВС"],["coach.html","Пробний іспит"],["intersections.html","Перехрестя"]]],['Про платформу',[["profile.html","Мій прогрес"],["instructor.html","Інструкторам"],["ads.html","Автошколам"],["https://drive-time-booking-ov62.onrender.com/","Запис на водіння"],["privacy.html","Конфіденційність"],["terms.html","Умови"]]]];
+const groups=[['Підготовка',[["quiz.html","Тести ПДР"],["routes.html","Маршрути МВС"],["coach.html","Пробний іспит"],["intersections.html","Перехрестя"]]],['Про платформу',[["profile.html","Мій прогрес"],["instructor.html","Інструкторам"],["ads.html","Автошколам"],["https://drive-time-booking-ov62.onrender.com/","Запис на водіння"],["privacy.html","Політика конфіденційності"],["terms.html","Умови використання"],["mailto:vitaly1994e@gmail.com","Написати нам"]]]];
 for(const [name,list] of groups){const col=document.createElement('div');const h=document.createElement('strong');h.textContent=name;col.append(h);for(const item of list)col.append(navLink(item));columns.append(col)}
 container.append(left,columns);const bottom=document.createElement('div');bottom.className='container footer-bottom';bottom.innerHTML='<span>© 2026 Drive Ready UA. Незалежний освітній проєкт.</span><span>Не є офіційним сайтом МВС України</span>';
 el.replaceChildren(container,bottom)}
-document.addEventListener('DOMContentLoaded',()=>{menu();footer();const share=document.querySelector('#share-platform');if(share)share.addEventListener('click',async()=>{const url='https://drive-ready-ua.onrender.com/';try{if(navigator.share){await navigator.share({title:'DRIVE READY UA — безкоштовна підготовка до іспиту',text:'Тести ПДР, маршрути та практичні ситуації — безкоштовно',url});return}if(navigator.clipboard){await navigator.clipboard.writeText(url);share.textContent='Посилання скопійовано ✓';return}throw Error('clipboard unavailable')}catch(e){if(e.name!=='AbortError')share.textContent='Скопіюй адресу сайту: '+url}});const observer=window.IntersectionObserver?new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){e.target.classList.add('is-visible');observer.unobserve(e.target)}}},{threshold:.08}):null;if(observer&&matchMedia('(prefers-reduced-motion: reduce)').matches===false){document.querySelectorAll('.hero,.card,.panel,.section-head,.feature-row').forEach(x=>{x.classList.add('reveal');observer.observe(x)})}});
+function setupShare() {
+  const button = document.querySelector('#share-platform');
+  if (!button) return;
+  const status = document.querySelector('#share-status');
+  const manual = document.querySelector('#share-manual');
+  const url = document.querySelector('link[rel="canonical"]').href;
+  manual.href = url;
+  button.addEventListener('click', async () => {
+    status.textContent = '';
+    manual.hidden = true;
+    if (matchMedia('(pointer: coarse)').matches && navigator.share) {
+      try {
+        await navigator.share({ title: 'DRIVE READY UA — безкоштовні тести ПДР', url });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent = 'Посилання скопійовано';
+    } catch {
+      status.textContent = 'Скопіюй адресу за посиланням:';
+      manual.hidden = false;
+    }
+  });
+}
+document.addEventListener('DOMContentLoaded',()=>{menu();footer();setupShare();const observer=window.IntersectionObserver?new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){e.target.classList.add('is-visible');observer.unobserve(e.target)}}},{threshold:.08}):null;if(observer&&matchMedia('(prefers-reduced-motion: reduce)').matches===false){document.querySelectorAll('.hero,.card,.panel,.section-head,.feature-row').forEach(x=>{x.classList.add('reveal');observer.observe(x)})}});
 })();
