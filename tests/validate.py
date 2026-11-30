@@ -20,7 +20,10 @@ class Inspect(HTMLParser):
         if self.inline:self.current.append(data)
     def handle_endtag(self,tag):
         if tag=="script" and self.inline:self.scripts.append("".join(self.current));self.inline=False
+pages += sorted((root / "centers").glob("*.html"))
 for page in pages:
+    if page.name.startswith("google") and page.read_text().strip() == "google-site-verification: " + page.name:
+        continue
     ins=Inspect();ins.feed(page.read_text(encoding="utf-8"))
     assert ins.lang, f"{page.name}: lang uk не задано"
     for link in ins.links:
