@@ -3,7 +3,7 @@ from html.parser import HTMLParser
 import subprocess, tempfile
 from urllib.parse import unquote, urlsplit
 root=Path(__file__).resolve().parents[1]
-pages = sorted(root.glob("*.html")) + sorted((root / "regions").glob("*.html"))
+pages = sorted(root.glob("*.html")) + sorted((root / "regions").glob("*.html")) + sorted((root / "routes").glob("*.html"))
 assert len(pages)>=9, f"Недостатньо сторінок: {len(pages)}"
 class Inspect(HTMLParser):
     def __init__(self):
@@ -21,7 +21,10 @@ class Inspect(HTMLParser):
     def handle_endtag(self,tag):
         if tag=="script" and self.inline:self.scripts.append("".join(self.current));self.inline=False
 for page in pages:
-    ins=Inspect();ins.feed(page.read_text(encoding="utf-8"))
+    document = page.read_text(encoding="utf-8")
+    if document.strip() == f"google-site-verification: {page.name}" and page.name.startswith("google"):
+        continue
+    ins=Inspect();ins.feed(document)
     assert ins.lang, f"{page.name}: lang uk не задано"
     for link in ins.links:
         target = unquote(urlsplit(link).path)
