@@ -4,6 +4,7 @@ import subprocess, tempfile
 from urllib.parse import unquote, urlsplit
 root=Path(__file__).resolve().parents[1]
 pages = sorted(root.glob("*.html")) + sorted((root / "regions").glob("*.html")) + sorted((root / "routes").glob("*.html"))
+pages += sorted((root / "centers").glob("*.html"))
 assert len(pages)>=9, f"Недостатньо сторінок: {len(pages)}"
 class Inspect(HTMLParser):
     def __init__(self):
