@@ -177,3 +177,20 @@ html[data-theme=dark] .logo-text>span{color:#ff9b7d!important}
   --fund-button-text: #1c270c;
   --fund-bg: repeating-linear-gradient(135deg, transparent 0 26px, #d7f76c0b 27px 39px, transparent 40px 72px), linear-gradient(115deg,#1a2216,#35431e);
 }
+
+.booking-skip {
+  position: fixed;
+  z-index: 200;
+  top: .75rem;
+  left: .75rem;
+  padding: .65rem 1rem;
+  background: #e3ff83;
+  color: #132013;
+  border-radius: .5rem;
+  transform: translateY(calc(-100% - 1rem));
+}
+.booking-skip:focus { transform: none; }
+.booking-guide { max-width: 52rem; padding-block: 2rem 3rem; }
+.booking-guide header, .booking-guide .panel { margin-bottom: 1.5rem; }
+.booking-guide h1 { font-size: clamp(1.9rem, 5vw, 3.2rem); line-height: 1.15; }
+.booking-guide li + li { margin-top: .65rem; }
