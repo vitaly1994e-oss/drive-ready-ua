@@ -1,4 +1,14 @@
 const $=s=>document.querySelector(s);
+const staticEntry=location.origin==='https://drive-ready-ua.onrender.com';
+const bookingOrigin=staticEntry?'https://drive-time-booking-ov62.onrender.com':'';
+if(staticEntry){
+ const serverPages=new Set(['/manage.html','/admin.html','/pershe-zaniattia.html']);
+ for(const link of document.querySelectorAll('a[href]')){
+  const path=link.getAttribute('href');
+  if(serverPages.has(path))link.href=bookingOrigin+path;
+ }
+}
+
 const state={today:'',durationMinutes:60,offset:0,date:null,start:null,time:null,receipt:null,busy:false,requestId:0};
 const pad=n=>String(n).padStart(2,'0');
 const isoPlus=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
@@ -10,7 +20,7 @@ const durationLabel=n=>{const h=Math.floor(n/60),min=n%60;return h?(h+' '+(h===1
 const durationShort=n=>{const h=Math.floor(n/60),min=n%60;return h?(h+' год'+(min?' 30 хв':'')):'30 хв'};
 function say(s){$('#calendar-message').textContent=s}
 function error(s){$('#booking-error').textContent=s}
-async function api(url,options){const response=await fetch(url,{cache:'no-store',...options});let body;try{body=await response.json()}catch{throw new Error('Сервер не повернув відповідь. Спробуй ще раз.')}if(!response.ok)throw Object.assign(new Error(body.error||'Спробуй ще раз'),{status:response.status});return body}
+async function api(url,options){const response=await fetch(bookingOrigin+url,{cache:'no-store',...options});let body;try{body=await response.json()}catch{throw Object.assign(new Error('Сервер не повернув відповідь. Спробуй ще раз.'),{status:response.status})}if(!response.ok)throw Object.assign(new Error(body.error||'Спробуй ще раз'),{status:response.status});return body}
 function chosen(){
  const begin=state.date&&state.start;
  const complete=begin&&state.time&&state.durationMinutes>=30;
@@ -148,7 +158,36 @@ async function showQuickBooking() {
   }
  };
 }
-async function initialize(){try{const info=await api('/api/info');state.today=info.today;showQuickBooking().catch(()=>{});await fetchDates()}catch(e){say('Не вдалося відкрити розклад: '+e.message);$('#time-grid').textContent='Помилка зв’язку. Онови сторінку.'}}
+async function loadBookingInfo(){
+ const attempts=staticEntry?5:1;
+ for(let attempt=1;attempt<=attempts;attempt++){
+  try{
+   const info=await api('/api/info',{signal:AbortSignal.timeout(14000)});
+   if(typeof info.today==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(info.today))return info;
+   throw new Error('Розклад ще не готовий.');
+  }catch(error){
+   if(attempt===attempts||(error.status>=400&&error.status<500))throw error;
+   say('Сервер запису запускається. Зачекай трохи…');
+   await new Promise(resolve=>setTimeout(resolve,3000));
+  }
+ }
+}
+async function initialize(){
+ $('#calendar-retry').hidden=true;
+ $('#time-grid').textContent='Завантажуємо години…';
+ say('Завантажуємо розклад…');
+ try{
+  const info=await loadBookingInfo();
+  state.today=info.today;
+  await fetchDates();
+  showQuickBooking().catch(()=>{});
+ }catch{
+  say('Розклад поки недоступний. Спробуй завантажити його ще раз.');
+  $('#time-grid').replaceChildren();
+  $('#calendar-retry').hidden=false;
+ }
+}
+$('#calendar-retry').onclick=initialize;
 $('#range-reset').onclick=()=>{resetSelection();fetchSlots().catch(e=>say(e.message))};
 $('#prev-week').onclick=()=>{state.offset=Math.max(0,state.offset-7);resetSelection();fetchDates().catch(e=>say(e.message))};
 $('#next-week').onclick=()=>{state.offset=Math.min(56,state.offset+7);resetSelection();fetchDates().catch(e=>say(e.message))};
@@ -171,10 +210,10 @@ $('#booking-form').addEventListener('submit',async e=>{
   const rescheduleLink=$('#reschedule-link');
   const canReschedule=/^[A-F0-9]{10}$/.test(receipt.manageCode);
   rescheduleLink.classList.toggle('hidden',!canReschedule);
-  if(canReschedule)rescheduleLink.href='/reschedule.html#'+receipt.manageCode;
+  if(canReschedule)rescheduleLink.href=bookingOrigin+'/reschedule.html#'+receipt.manageCode;
   else rescheduleLink.removeAttribute('href');
   $('#booking-success').classList.remove('hidden');$('#details').classList.add('hidden');
-  resetSelection();await fetchDates();$('#booking-success').scrollIntoView({behavior:'smooth',block:'center'})
+  resetSelection();fetchDates().catch(()=>say('Не вдалося оновити розклад.'));$('#booking-success').scrollIntoView({behavior:'smooth',block:'center'})
  }catch(e){error(e.message);if(e.status===409){resetSelection();await fetchDates()}}
  finally{state.busy=false;chosen()}
 });

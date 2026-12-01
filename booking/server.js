@@ -14,7 +14,31 @@ const pool=new pg.Pool({connectionString:DB_URL,ssl:DB_URL.includes('localhost')
 app.set('trust proxy',1);
 app.disable('x-powered-by');
 app.use((req,res,next)=>{res.set('X-Content-Type-Options','nosniff');res.set('X-Frame-Options','DENY');res.set('Referrer-Policy','strict-origin-when-cross-origin');res.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');res.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");next()});
-app.use('/api',(req,res,next)=>{res.set('Cache-Control','no-store');next()});
+const trainingOrigin='https://drive-ready-ua.onrender.com';
+const publicBookingMethods=new Map([
+ ['/info','GET'], ['/days','GET'], ['/slots','GET'], ['/ends','GET'], ['/book','POST'],
+]);
+app.use('/api',(req,res,next)=>{
+ res.set('Cache-Control','no-store');
+ const method=publicBookingMethods.get(req.path);
+ if(!method)return next();
+ res.vary('Origin');
+ if(req.get('Origin')!==trainingOrigin)return next();
+ if(req.method===method){
+  res.set('Access-Control-Allow-Origin',trainingOrigin);
+  return next();
+ }
+ if(req.method==='OPTIONS'&&req.get('Access-Control-Request-Method')===method){
+  res.vary('Access-Control-Request-Method');
+  res.set({
+   'Access-Control-Allow-Origin':trainingOrigin,
+   'Access-Control-Allow-Methods':method,
+   'Access-Control-Allow-Headers':'Content-Type',
+  });
+  return res.status(204).end();
+ }
+ next();
+});
 app.use(express.json({limit:'12kb'}));
 const here=path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.join(here,'public'),{extensions:['html'],fallthrough:true,dotfiles:'deny',maxAge:'5m'}));
@@ -41,7 +65,7 @@ const bookingEnd=(start,duration)=>start+duration;
 const overlap=(a,b,c,d)=>a<d&&b>c;
 function cookieAuth(req){const item=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('dr_admin='));if(!item)return false;const raw=item.slice(9),parts=raw.split('.');if(parts.length!==2)return false;const exp=Number(parts[0]);if(!Number.isFinite(exp)||exp<Date.now()||exp>Date.now()+8*86400000)return false;const hash=crypto.createHmac('sha256',SECRET).update(parts[0]+':'+crypto.createHash('sha256').update(PASSWORD).digest('hex')).digest('base64url');return parts[1].length===hash.length&&crypto.timingSafeEqual(Buffer.from(parts[1]),Buffer.from(hash))}
 function admin(req,res,next){if(!cookieAuth(req))return errs(res,401,'Потрібен вхід адміністратора');next()}
-function origin(req,res,next){if(!['POST','PATCH','DELETE','PUT'].includes(req.method))return next();const ori=req.get('Origin');const expected=req.protocol+'://'+req.get('host');if(ori&&ori!==expected)return errs(res,403,'Невірне джерело запиту');if(!req.is('application/json'))return errs(res,415,'Очікуємо JSON');next()}
+function origin(req,res,next){if(!['POST','PATCH','DELETE','PUT'].includes(req.method))return next();const ori=req.get('Origin');const expected=req.protocol+'://'+req.get('host');if(ori&&ori!==expected&&!(ori===trainingOrigin&&publicBookingMethods.get(req.path)===req.method))return errs(res,403,'Невірне джерело запиту');if(!req.is('application/json'))return errs(res,415,'Очікуємо JSON');next()}
 app.use('/api',origin);
 async function setting(client=pool){const r=await client.query('SELECT duration FROM booking_settings WHERE id=1');return r.rows[0]?.duration||60}
 async function schedule(date,client=pool){const [week,override,duration]=await Promise.all([
@@ -109,7 +133,6 @@ app.get('/api/ends',async(req,res)=>{
  }catch(e){console.error('end options failed',e.message);errs(res,503,'Не вдалося перевірити вільний проміжок')}
 });
 // The request carries no payload, credentials or visitor identifiers.
-const trainingOrigin='https://drive-ready-ua.onrender.com';
 app.post('/metrics/practice-start',(req,res)=>{
  if(req.get('Origin')!==trainingOrigin)return res.sendStatus(403);
  res.set({'Access-Control-Allow-Origin':trainingOrigin,'Cache-Control':'no-store','X-Robots-Tag':'noindex'});

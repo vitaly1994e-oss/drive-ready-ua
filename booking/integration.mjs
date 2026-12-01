@@ -132,3 +132,25 @@ test('Training start accepts a bodyless signal from the public training site', a
  assert.equal(accepted.headers.get('set-cookie'),null);
  assert.equal(await accepted.text(),'');
 });
+
+test('Static booking origin can use public endpoints without gaining private API access',async()=>{
+ const origin='https://drive-ready-ua.onrender.com';
+ const preflight=await fetch(base+'/api/book',{
+  method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'Content-Type'},
+ });
+ assert.equal(preflight.status,204);
+ assert.equal(preflight.headers.get('access-control-allow-origin'),origin);
+ assert.equal(preflight.headers.get('access-control-allow-credentials'),null);
+ const booking=await req('/api/book',{...json('POST',{}),headers:{Origin:origin,'Content-Type':'application/json'}});
+ assert.equal(booking.status,400);
+ assert.equal(booking.headers.get('access-control-allow-origin'),origin);
+ const publicInfo=await req('/api/info',{headers:{Origin:origin}});
+ assert.equal(publicInfo.status,200);
+ assert.equal(publicInfo.headers.get('access-control-allow-origin'),origin);
+ const privateRequest=await req('/api/manage/lookup',{...json('POST',{}),headers:{Origin:origin,'Content-Type':'application/json'}});
+ assert.equal(privateRequest.status,403);
+ assert.equal(privateRequest.headers.get('access-control-allow-origin'),null);
+ const unrelated=await req('/api/book',{...json('POST',{}),headers:{Origin:'https://example.org','Content-Type':'application/json'}});
+ assert.equal(unrelated.status,403);
+ assert.equal(unrelated.headers.get('access-control-allow-origin'),null);
+});
