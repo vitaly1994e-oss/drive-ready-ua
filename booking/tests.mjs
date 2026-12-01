@@ -34,7 +34,7 @@ test('Pupil chooses start and end directly in the calendar, and advert is visibl
  const html=get('public/index.html'),ui=get('public/app.js'),server=get('server.js'),css=get('public/booking-v3.css'),admin=get('public/admin.html');
  for(const x of ['id="range-start-label"','id="range-end-label"','id="range-reset"','id="end-time-grid"','id="time-grid"','id="google-calendar"','id="share-reminder"','id="copy-reminder"','id="download-calendar"'])assert.ok(html.includes(x),x);
  assert.ok(!html.includes('id="duration-minus"')&&!html.includes('id="duration-plus"'),'no confusing duration +/- buttons');
- assert.ok(html.includes('href="/booking-v3.css"'));
+ assert.ok(html.includes('href="./booking-v3.css"'));
  assert.ok(admin.includes('href="/booking-v3.css"'));
  assert.ok(html.includes('promo-side')&&html.includes('cross-promo'));
  assert.ok(html.includes('https://drive-ready-ua.onrender.com/'));
