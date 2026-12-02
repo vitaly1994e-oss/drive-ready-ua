@@ -44,6 +44,7 @@ const left=document.createElement('div');left.className='footer-intro';
 left.innerHTML='<a class="brand" href="/index.html"><span class="brand-mark">↗</span><span class="brand-wordmark">DRIVE<span>READY</span><small>UA</small></span></a><p>Безкоштовна підготовка до іспитів з водіння. Теорія, практика та маршрути — в одному місці.</p>';
 const columns=document.createElement('div');columns.className='footer-columns';
 const groups=[['Підготовка',[["quiz.html","Тести ПДР"],["routes.html","Маршрути МВС"],["coach.html","Пробний іспит"],["intersections.html","Перехрестя"]]],['Про платформу',[["profile.html","Мій прогрес"],["instructor.html","Інструкторам"],["ads.html","Автошколам"],["/booking/public/index.html","Запис на водіння"],["privacy.html","Політика конфіденційності"],["terms.html","Умови використання"],["mailto:vitaly1994e@gmail.com","Написати нам"]]]];
+groups.push(['Інші проєкти',[['https://arkush-pdf-ua.gloriouscloud3.chatgpt.site/','Аркуш PDF'],['https://afterfix-ai.onrender.com/assist/public','Звернота']]]);
 for(const [name,list] of groups){const col=document.createElement('div');const h=document.createElement('strong');h.textContent=name;col.append(h);for(const item of list)col.append(navLink(item));columns.append(col)}
 container.append(left,columns);const bottom=document.createElement('div');bottom.className='container footer-bottom';bottom.innerHTML='<span>© 2026 Drive Ready UA. Незалежний освітній проєкт.</span><span>Не є офіційним сайтом МВС України</span>';
 el.replaceChildren(container,bottom)}

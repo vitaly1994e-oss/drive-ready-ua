@@ -194,3 +194,25 @@ html[data-theme=dark] .logo-text>span{color:#ff9b7d!important}
 .booking-guide header, .booking-guide .panel { margin-bottom: 1.5rem; }
 .booking-guide h1 { font-size: clamp(1.9rem, 5vw, 3.2rem); line-height: 1.15; }
 .booking-guide li + li { margin-top: .65rem; }
+
+.project-network { margin-block: clamp(1.5rem, 4vw, 3rem); }
+.project-network > p { margin: 0 0 .7rem; font-weight: 750; }
+.project-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .7rem; }
+.project-network .project-card {
+  display: flex; flex-direction: column; justify-content: center; gap: .3rem;
+  padding: .9rem 1rem; min-height: 5.5rem;
+  color: var(--project-text); background: var(--project-bg);
+  border: 1px solid var(--project-border);
+  border-inline-start: .3rem solid var(--project-accent);
+  border-radius: .8rem; text-decoration: none;
+}
+.project-card strong { color: inherit; font-size: 1.05rem; }
+.project-card span { color: inherit; font-size: .9rem; line-height: 1.45; }
+.project-card:hover strong { text-decoration: underline; }
+.project-card:focus-visible { outline: 3px solid var(--project-accent); outline-offset: 2px; }
+.project-ark { --project-accent: #a88cf7; }
+.project-drive { --project-accent: #61baff; }
+.project-book { --project-accent: #a7cd41; }
+.project-law { --project-accent: #e4b94d; }
+
+.project-network { --project-bg: #1c2922; --project-text: #f1f7ed; --project-border: #506754; }
