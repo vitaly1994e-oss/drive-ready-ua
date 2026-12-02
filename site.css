@@ -409,3 +409,25 @@ html[data-theme=light] .premium-visual{border-color:#d8e6de}
   --fund-button-text: #09243b;
   --fund-bg: repeating-linear-gradient(118deg, transparent 0 48px, #8dcfff0b 49px 51px, transparent 52px 95px), linear-gradient(120deg,#101d34,#164567);
 }
+
+.project-network { margin-block: clamp(1.5rem, 4vw, 3rem); }
+.project-network > p { margin: 0 0 .7rem; font-weight: 750; }
+.project-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .7rem; }
+.project-network .project-card {
+  display: flex; flex-direction: column; justify-content: center; gap: .3rem;
+  padding: .9rem 1rem; min-height: 5.5rem;
+  color: var(--project-text); background: var(--project-bg);
+  border: 1px solid var(--project-border);
+  border-inline-start: .3rem solid var(--project-accent);
+  border-radius: .8rem; text-decoration: none;
+}
+.project-card strong { color: inherit; font-size: 1.05rem; }
+.project-card span { color: inherit; font-size: .9rem; line-height: 1.45; }
+.project-card:hover strong { text-decoration: underline; }
+.project-card:focus-visible { outline: 3px solid var(--project-accent); outline-offset: 2px; }
+.project-ark { --project-accent: #a88cf7; }
+.project-drive { --project-accent: #61baff; }
+.project-book { --project-accent: #a7cd41; }
+.project-law { --project-accent: #e4b94d; }
+
+.project-network { --project-bg: var(--surface, #15263d); --project-text: var(--text, #eff6ff); --project-border: var(--line, #53677e); }
