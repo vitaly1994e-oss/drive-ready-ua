@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мій план практики ПДР — DRIVE READY UA</title>
+<meta name="description" content="Тренуйте проїзд перехресть за п’ятьма темами. Перегляньте власні помилки та поділіться завданням з учнем.">
+<link rel="canonical" href="https://drive-ready-ua.onrender.com/study-plan.html">
+<meta property="og:image" content="https://drive-ready-ua.onrender.com/share-preview.png">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="brand-ua.css">
+<style>
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+.topic{padding:24px}.topic .button{margin:4px 4px 0 0}.topic-stats{font-weight:650}
+.next-practice{padding:clamp(22px,4vw,40px);border-inline-start:5px solid var(--accent);margin-block:24px}
+#share-fallback{width:100%;max-width:42rem}
+</style></head><body><header id="site-header"></header><main class="container"><section class="section">
+<h1>Мій план практики</h1>
+<p>Оберіть дорожню ситуацію. Після відповіді перегляньте пояснення, схему й відповідний пункт ПДР.</p>
+<div class="panel next-practice" hidden id="recommendation"><h2>Що повторити</h2><p id="reason"></p><a class="button primary" id="recommended-link"></a></div>
+<h2>Практика за темами</h2><p>Результати рахуються за останніми 100 відповідями у тренажері перехресть на цьому пристрої.</p>
+<div class="plan-grid"><article class="card topic" data-topic="traffic">
+<h3>Світлофори</h3><p>Визначайте, коли починати рух і де зупинитися.</p><p class="topic-stats"></p>
+<a class="button" href="intersections.html?topic=traffic">Практика · Світлофори</a>
+<button hidden class="button share-task" type="button">Поділитися завданням</button>
+</article>
+<article class="card topic" data-topic="priority">
+<h3>Пріоритет</h3><p>Визначайте черговість проїзду на перехресті.</p><p class="topic-stats"></p>
+<a class="button" href="intersections.html?topic=priority">Практика · Пріоритет</a>
+<button hidden class="button share-task" type="button">Поділитися завданням</button>
+</article>
+<article class="card topic" data-topic="pedestrian">
+<h3>Пішоходи</h3><p>Розбирайте ситуації на переходах і під час повороту.</p><p class="topic-stats"></p>
+<a class="button" href="intersections.html?topic=pedestrian">Практика · Пішоходи</a>
+<button hidden class="button share-task" type="button">Поділитися завданням</button>
+</article>
+<article class="card topic" data-topic="tram">
+<h3>Трамвайні колії</h3><p>Порівнюйте напрямки руху автомобіля і трамвая.</p><p class="topic-stats"></p>
+<a class="button" href="intersections.html?topic=tram">Практика · Трамвайні колії</a>
+<button hidden class="button share-task" type="button">Поділитися завданням</button>
+</article>
+<article class="card topic" data-topic="circle">
+<h3>Круговий рух</h3><p>Розбирайте в’їзд на коло та взаємодію з іншими водіями.</p><p class="topic-stats"></p>
+<a class="button" href="intersections.html?topic=circle">Практика · Круговий рух</a>
+<button hidden class="button share-task" type="button">Поділитися завданням</button>
+</article></div><p id="share-status" role="status"></p><input id="share-fallback" aria-label="Посилання на завдання" readonly hidden>
+</section></main><footer id="site-footer"></footer><script src="app.js"></script><script src="study-plan.js"></script></body></html>
