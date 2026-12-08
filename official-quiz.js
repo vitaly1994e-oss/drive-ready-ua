@@ -84,7 +84,35 @@ function recordTrainingStart(){
 function start(){if(!bank.length)return;const available=filterPool();if(!available.length){alert('Для цього режиму немає питань. Обери іншу тему або розділ.');return}mode=$('#mode').value;pool=mode==='exam'?examQuestions(available):mode==='diagnostic'?examQuestions(available).slice(0,10):available;sessionErrors=new Map();idx=0;wrong=0;correct=0;answered=false;running=true;finished=false;updateStudyShortcuts();questionStart=Date.now();limit=mode==='exam'?Date.now()+20*60*1000:0;showQuestionCard();render();recordTrainingStart()}
 function tick(){if(!running||finished)return;if(!limit){setText('#timer','Навчання · без обмежень');return}const remaining=Math.max(0,Math.ceil((limit-Date.now())/1000));const mm=Math.floor(remaining/60),ss=String(remaining%60).padStart(2,'0');setText('#timer',mm+':'+ss);if(remaining===0)finish('timeout')}
 function render(restoredAnswer=null){if(!running||finished)return;if(idx>=pool.length){finish('complete');return}answered=false;selectedAnswer=null;const q=pool[idx];correctAnswer=q.correctIndex;setText('#question-number',(idx+1)+' / '+pool.length);$('#progress').max=pool.length;$('#progress').value=idx;setText('#section-name',clampStr(q.sectionName)||'Розділ '+q.section+' · питання '+q.number);setText('#question-text',q.text);setText('#answer-feedback','');visible('#next',false);const choices=$('#answers');choices.replaceChildren();q.options.forEach((option,j)=>{const b=document.createElement('button');b.type='button';b.className='answer';const marker=document.createElement('b');marker.textContent=String(j+1);const label=document.createElement('span');label.textContent=option;b.append(marker,label);b.onclick=()=>choose(j);choices.append(b)});const image=(Array.isArray(q.images)&&q.images.length?q.images[0]:q.image);addImage(image);const fav=savedList('favorites').includes(q.id);setText('#favorite',fav?'★':'☆');$('#favorite').setAttribute('aria-label',fav?'Прибрати з обраного':'Додати до обраного');if(restoredAnswer!==null)choose(restoredAnswer,true);else saveSession();tick()}
-function choose(n,restored=false){if(!running||finished||answered)return;answered=true;selectedAnswer=n;const q=pool[idx],ok=n===correctAnswer;if(!restored){if(ok)correct++;else {wrong++;sessionErrors.set(q.section,(sessionErrors.get(q.section)||0)+1)}const p=progress();const old=p[q.id]||{count:0,right:0};p[q.id]={count:(old.count||0)+1,right:(old.right||0)+(ok?1:0),last:ok?1:0,updated:new Date().toISOString()};const mistakes=savedList('mistakes');if(!ok&&!mistakes.includes(q.id))mistakes.push(q.id);if(ok&&mode==='mistakes'){const at=mistakes.indexOf(q.id);if(at!==-1)mistakes.splice(at,1)}dataState.mistakes=mistakes;store();updateStats();saveSession()}for(const [j,b] of [...$('#answers').children].entries()){b.disabled=true;if(j===correctAnswer)b.classList.add('correct');else if(j===n)b.classList.add('wrong')}const pFeedback=document.createElement('div');pFeedback.className='feedback';pFeedback.textContent=ok?'Правильно!':'Помилка. Правильна відповідь: '+q.options[correctAnswer];$('#answer-feedback').replaceChildren(pFeedback);if(!$('#image-wrap').classList.contains('hidden')){const practice=document.createElement('a');practice.href='intersections.html';practice.textContent='Потренуватися на схемах перехресть';$('#answer-feedback').append(practice)}visible('#next',true);if(mode==='exam'&&wrong>=3){finish('mistakes');return}if(idx===pool.length-1){$('#next').textContent='Завершити →'}else $('#next').textContent='Наступне питання →'}
+function choose(n,restored=false){if(!running||finished||answered)return;answered=true;selectedAnswer=n;const q=pool[idx],ok=n===correctAnswer;if(!restored){if(ok)correct++;else {wrong++;sessionErrors.set(q.section,(sessionErrors.get(q.section)||0)+1)}const p=progress();const old=p[q.id]||{count:0,right:0};p[q.id]={count:(old.count||0)+1,right:(old.right||0)+(ok?1:0),last:ok?1:0,updated:new Date().toISOString()};const mistakes=savedList('mistakes');if(!ok&&!mistakes.includes(q.id))mistakes.push(q.id);if(ok&&mode==='mistakes'){const at=mistakes.indexOf(q.id);if(at!==-1)mistakes.splice(at,1)}dataState.mistakes=mistakes;store();updateStats();saveSession()}for(const [j,b] of [...$('#answers').children].entries()){b.disabled=true;if(j===correctAnswer)b.classList.add('correct');else if(j===n)b.classList.add('wrong')}const pFeedback=document.createElement('div');pFeedback.className='feedback';pFeedback.textContent=ok?'Правильно!':'Помилка. Правильна відповідь: '+q.options[correctAnswer];$('#answer-feedback').replaceChildren(pFeedback);addTopicPractice(q.section);visible('#next',true);if(mode==='exam'&&wrong>=3){finish('mistakes');return}if(idx===pool.length-1){$('#next').textContent='Завершити →'}else $('#next').textContent='Наступне питання →'}
+function addTopicPractice(section) {
+ const majorSection = major(section);
+ const links = [];
+ if (majorSection >= 1 && majorSection <= 34) {
+  links.push(['Звірити правило · розділ ' + majorSection, 'https://pdr.infotech.gov.ua/theory/rules/' + majorSection]);
+ }
+ if (section === '16.1' || section === '8.1') {
+  links.push(['Практика · регульовані перехрестя', 'intersections.html?topic=traffic']);
+ } else if (section === '16.2' || section === '8.2') {
+  links.push(['Практика · пріоритет на перехресті', 'intersections.html?topic=priority']);
+ } else if (majorSection === 18) {
+  links.push(['Практика · пішоходи', 'intersections.html?topic=pedestrian']);
+ }
+ if (!links.length) return;
+ const actions = document.createElement('div');
+ actions.className = 'actions';
+ for (const [label, url] of links) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.textContent = label;
+  if (url.startsWith('https://')) {
+   link.target = '_blank';
+   link.rel = 'noopener noreferrer';
+  }
+  actions.append(link);
+ }
+ $('#answer-feedback').append(actions);
+}
 function renderReview(){
  const root=$('#review-topics');
  if(!root)return;

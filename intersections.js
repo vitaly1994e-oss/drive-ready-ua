@@ -210,5 +210,11 @@ const savedCurrent = D.load('intersection-current-v1', null);
 if(savedCurrent && Array.from(topicSelect.options).some(option=>option.value===savedCurrent.topic)){
  topicSelect.value=savedCurrent.topic;
 }
-next(savedCurrent);
+const requestedTopic = new URLSearchParams(location.search).get('topic');
+if (requestedTopic && Array.from(topicSelect.options).some(option => option.value === requestedTopic)) {
+ topicSelect.value = requestedTopic;
+ next(savedCurrent?.topic === requestedTopic ? savedCurrent : null);
+} else {
+ next(savedCurrent);
+}
 })();
