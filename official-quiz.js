@@ -54,13 +54,12 @@ function saveSession(){
 function readSession(){
  try{return JSON.parse(localStorage.getItem(sessionKey))}catch{return null}
 }
-resumeButton.onclick=()=>{
- const saved=readSession();
- if(!saved)return;
+function resumeSession(saved){
+ if(!saved || !Array.isArray(saved.ids))return false;
  const questions=new Map(bank.map(q=>[q.id,q]));
  const restored=saved.ids.map(id=>questions.get(id)).filter(Boolean);
  if(restored.length!==saved.ids.length||!restored[saved.idx]){
-  resumeButton.hidden=true;return;
+  resumeButton.hidden=true;return false;
  }
  $('#category').value=saved.category;updateCategories();selectMode(saved.mode);$('#topic').value=saved.section;
  ({idx,correct,wrong,mode,limit}=saved);
@@ -68,7 +67,9 @@ resumeButton.onclick=()=>{
  pool=restored;running=true;finished=false;
  showQuestionCard();
  render(saved.selectedAnswer);
-};
+ return true;
+}
+resumeButton.onclick=()=>resumeSession(readSession());
 function showQuestionCard(){
  resumeButton.hidden=true;clearInterval(timer);timer=setInterval(tick,500);
  visible('#welcome',false);visible('#result',false);visible('#question-card',true);
@@ -109,9 +110,31 @@ function renderReview(){
 }
 function finish(reason='stop'){if(!running||finished)return;clearInterval(timer);timer=null;finished=true;running=false;try{localStorage.removeItem(sessionKey)}catch{}const done=Math.min(pool.length,idx+(answered?1:0));const passed=mode==='exam'?reason==='complete'&&done===20&&wrong<=2:null;const rec={date:new Date().toISOString(),mode,category:$('#category').value,correct,wrong,answered:done,total:pool.length,passed,reason,source:'vdzerkalo/2026-08-29'};dataState.history=[...history(),rec].slice(-120);store();visible('#question-card',false);visible('#result',true);setText('#result-title',mode==='exam'?(passed?'Іспит пройдено!':'Іспит не складено'):'Тренування завершено');setText('#result-correct',correct);setText('#result-wrong',wrong);setText('#result-total',done);setText('#result-description',mode==='exam'?(passed?'20 питань пройдено, не більше двох помилок. Це лише навчальна імітація іспиту.':reason==='timeout'?'Час вичерпано. Повтори помилки й спробуй знову.':reason==='mistakes'?'Допущено третю помилку — іспит завершено.':'Іспит завершено раніше або є невиконані питання.'):'Твоя статистика збережена на цьому пристрої.');renderReview();updateStats();$('#result').scrollIntoView({behavior:'smooth'})}
 function toggleFavorite(){if(!running||finished)return;const q=pool[idx],list=savedList('favorites');const at=list.indexOf(q.id);if(at<0)list.push(q.id);else list.splice(at,1);dataState.favorites=list;store();setText('#favorite',at<0?'★':'☆');$('#favorite').setAttribute('aria-label',at<0?'Прибрати з обраного':'Додати до обраного');updateStats()}
-$('#start').onclick=start;$('#again').onclick=start;$('#stop').onclick=()=>finish('stop');$('#next').onclick=()=>{if(!answered||finished)return;idx++;render()};$('#favorite').onclick=toggleFavorite;$('#mode').onchange=()=>selectMode($('#mode').value);$('#category').onchange=()=>{if(running&&!confirm('Завершити поточний тест і змінити категорію?')){return}if(running)finish('stop');dataState.category=$('#category').value;store();updateCategories()};$('#go-mistakes').onclick=()=>{if(running)finish('stop');selectMode('mistakes');start()};$('#go-favorites').onclick=()=>{if(running)finish('stop');selectMode('favorites');start()};
+$('#start').onclick=start;$('#again').onclick=start;$('#stop').onclick=()=>finish('stop');$('#next').onclick=()=>{if(!answered||finished)return;idx++;render()};$('#favorite').onclick=toggleFavorite;$('#mode').onchange=()=>selectMode($('#mode').value);$('#category').onchange=()=>{
+ const requested=$('#category').value;
+ if(running){
+  $('#category').value=dataState.category || 'B';
+  if(!confirm('Завершити поточний тест і змінити категорію?'))return;
+  finish('stop');
+ }
+ $('#category').value=requested;
+ dataState.category=requested;
+ store();
+ updateCategories();
+};
+$('#go-mistakes').onclick=()=>{if(running)finish('stop');selectMode('mistakes');start()};$('#go-favorites').onclick=()=>{if(running)finish('stop');selectMode('favorites');start()};
 $('#study-diagnostic').onclick=()=>{selectMode('diagnostic');start()};
 $('#study-mistakes').onclick=()=>{selectMode('mistakes');start()};
 $('#category').value=CAT[dataState.category]?dataState.category:'B';updateStats();
-(async()=>{try{await fetchData();updateCategories();$('#start').disabled=false;resumeButton.hidden=!readSession();if(new URLSearchParams(location.search).get('start')==='diagnostic'){selectMode('diagnostic');start()}setBankStatus(bank.length===2332?'2 332 питань · відкритий набір на основі документів ГСЦ МВС, збірка 16.08.2026':'Завантажено '+bank.length+' питань; звіряй із офіційним джерелом.')}catch(error){setText('#study-recommendation','Банк питань тимчасово недоступний.');setText('#bank-count','Неможливо завантажити банк питань');setBankStatus('Джерело тимчасово недоступне. Спробуй оновити сторінку. '+error.message);const p=document.createElement('a');p.className='button';p.href='quiz-training.html';p.textContent='Перейти до авторських навчальних вправ';$('#bank-status').after(p);}})();
+(async()=>{try{await fetchData();updateCategories();$('#start').disabled=false;const saved=readSession();
+ resumeButton.hidden=!saved;
+ if(new URLSearchParams(location.search).get('start')==='diagnostic'){
+  if(!saved || (saved.mode==='diagnostic' && !resumeSession(saved))){
+   selectMode('diagnostic');
+   start();
+  }else if(saved.mode!=='diagnostic'){
+   setText('#study-recommendation','У вас є незавершене тренування. Продовжте його або оберіть швидку перевірку, щоб почати нову.');
+  }
+ }
+ setBankStatus(bank.length===2332?'2 332 питань · відкритий набір на основі документів ГСЦ МВС, збірка 16.08.2026':'Завантажено '+bank.length+' питань; звіряй із офіційним джерелом.')}catch(error){setText('#study-recommendation','Банк питань тимчасово недоступний.');setText('#bank-count','Неможливо завантажити банк питань');setBankStatus('Джерело тимчасово недоступне. Спробуй оновити сторінку. '+error.message);const p=document.createElement('a');p.className='button';p.href='quiz-training.html';p.textContent='Перейти до авторських навчальних вправ';$('#bank-status').after(p);}})();
 })();
