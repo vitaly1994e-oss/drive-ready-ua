@@ -71,6 +71,9 @@ for page_url, centers in PAGES:
         references[code] = page_url
         offset += count
 
+# Keep the official contact and route listing even when the images use a mirror.
+references["6348"] = "https://hsc.gov.ua/index/poslugi/vidacha-posvidchennya-vodiya/marshruti/m-lozova-vul-svobodi-12-1-tsts-mvs-6348/"
+
 if sum(len(x) for x in result.values()) != 55:
     raise RuntimeError("Не всі 55 маршрутів знайдено")
 content = (

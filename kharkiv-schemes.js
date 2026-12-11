@@ -235,6 +235,6 @@ window.DRU_KHARKIV_SCHEMAS={
 window.DRU_KHARKIV_SOURCES={
   "6341": "https://pdr.infotech.gov.ua/instructions/28",
   "6342": "https://pdr.infotech.gov.ua/instructions/28",
-  "6348": "https://pdr.infotech.gov.ua/instructions/130",
+  "6348": "https://hsc.gov.ua/index/poslugi/vidacha-posvidchennya-vodiya/marshruti/m-lozova-vul-svobodi-12-1-tsts-mvs-6348/",
   "6350": "https://pdr.infotech.gov.ua/instructions/167"
 };
