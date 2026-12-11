@@ -73,6 +73,26 @@ try {
  assert.equal(await page.locator('.route-open').count(),1);
  await page.locator('#search').fill('6348');
  assert.equal(await page.locator('.route-open').count(),1);
+ const lozova = await context.newPage();
+ await lozova.setViewportSize({width:390,height:844});
+ for (const number of [1,5]) {
+   await lozova.goto(root+'/routes.html?tsc=6348&route='+number);
+   assert.match(await lozova.locator('#route-modal-title').innerText(),new RegExp('6348.*маршрут №'+number));
+   assert.equal(await lozova.locator('#route-center-note').isVisible(),true);
+   assert.match(await lozova.locator('#route-center-note').innerText(),/Мікрорайон 1, будинок 21/);
+   assert.match(await lozova.locator('#route-original').getAttribute('href'),/^https:\/\/hsc\.gov\.ua\/.*lozova.*6348\/$/);
+   await lozova.locator('#route-zoom-in').click();
+   assert.equal(await lozova.locator('#route-reset').innerText(),'130%');
+   await lozova.locator('#route-close').click();
+   assert.equal(await lozova.locator('#route-modal').isVisible(),false);
+ }
+ await lozova.goto(root+'/routes.html?tsc=6342&route=1');
+ assert.equal(await lozova.locator('#route-center-note').isVisible(),false);
+ for (const file of ['/regions/kharkiv.html','/centers/tsc-6348.html']) {
+   await lozova.goto(root+file);
+   assert.match(await lozova.locator('#tsc-6348 figcaption a').getAttribute('href'),/^https:\/\/hsc\.gov\.ua\//);
+ }
+ await lozova.close();
  await page.locator('#search').fill('6350');
  assert.equal(await page.locator('.route-open').count(),1);
  assert.match(await page.locator('.route-count').first().innerText(),/10 схем/);
