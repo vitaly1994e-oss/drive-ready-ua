@@ -10,11 +10,16 @@
   const questionPanel = byId('question-panel');
   const result = byId('result');
   const next = byId('next');
+  const previous = byId('previous');
+  const map = byId('map');
+  const finishButton = byId('finish');
+  const finishNote = byId('finish-note');
+  const countInput = byId('exam-count');
+  const minutesInput = byId('exam-minutes');
   const feedback = byId('feedback');
   const storageKey = 'dru-attestation-v1';
   const ticketSize = 6;
-  const examSize = 10;
-  const examMinutes = 12;
+  const defaultExamSize = 10;
   const questions = attestationQuestions.map(([id, track, text, answers, explanation, source, tags]) =>
     ({id, track, text, answers, explanation, source, tags}));
   let stats = {attempts: {}, mistakes: []};
@@ -68,9 +73,19 @@
     const all = bank();
     ticket.replaceChildren(...Array.from({length: Math.ceil(all.length / ticketSize)}, (_, i) =>
       new Option('Білет ' + (i + 1) + ' · ' + Math.min(ticketSize, all.length - i * ticketSize) + ' питань', String(i))));
-    byId('scope').textContent = 'Питань у добірці: ' + all.length + '. Симуляція: ' + examSize + ' питань за ' + examMinutes + ' хвилин.'
-      + (practical ? ' Онлайн доступний теоретичний етап. Практичний іспит складають у сервісному центрі.' : '');
+    const previousCount = Number(countInput.value) || defaultExamSize;
+    countInput.replaceChildren(...Array.from({length: all.length}, (_, i) => new Option(String(i + 1), String(i + 1))));
+    countInput.value = String(Math.min(previousCount, all.length));
+    refreshScope();
     refreshStats();
+  }
+
+  function refreshScope() {
+    const practical = role.value === 'instructor';
+    const minutes = minutesInput.validity.valid && minutesInput.value ? minutesInput.value : '—';
+    byId('scope').textContent = 'Питань у добірці: ' + bank().length + '. Симуляція: '
+      + countInput.value + ' питань · ' + minutes + ' хв.'
+      + (practical ? ' Онлайн доступний теоретичний етап. Практичний іспит складають у сервісному центрі.' : '');
   }
 
   function start(mode) {
@@ -79,7 +94,10 @@
     if (mode === 'exam') {
       const specialized = shuffle(all.filter(q => q.track !== 'common'));
       const common = shuffle(all.filter(q => q.track === 'common'));
-      selected = shuffle([...specialized, ...common].slice(0, examSize));
+      const count = Number(countInput.value);
+      const commonCount = Math.min(common.length, Math.floor(count / 2));
+      const pool = [...specialized.slice(0, count - commonCount), ...common];
+      selected = shuffle(pool.slice(0, count));
     } else if (mode === 'review') {
       selected = all.filter(q => stats.mistakes.includes(q.id));
     } else {
@@ -89,7 +107,10 @@
     if (!selected.length) return;
     session = {
       mode, questions: selected, index: 0, answers: new Map(),
-      deadline: mode === 'exam' ? Date.now() + examMinutes * 60_000 : null,
+      selections: new Map(),
+      optionOrder: new Map(selected.map(q => [q.id, shuffle(q.answers)])),
+      finishPending: false,
+      deadline: mode === 'exam' ? Date.now() + Number(minutesInput.value || 12) * 60_000 : null,
     };
     setup.hidden = true;
     result.hidden = true;
@@ -111,21 +132,60 @@
   function renderQuestion() {
     const q = session.questions[session.index];
     byId('question').textContent = q.text;
-    byId('position').textContent = 'Питання ' + (session.index + 1) + ' із ' + session.questions.length;
+    const exam = session.mode === 'exam';
+    byId('position').textContent = 'Питання ' + (session.index + 1) + ' із ' + session.questions.length
+      + (exam ? ' · Відповідей: ' + session.answers.size : '');
+    clearFinishNotice();
+    map.hidden = !exam;
+    previous.hidden = !exam;
+    previous.disabled = session.index === 0;
+    if (exam) renderMap();
     if (!session.deadline) byId('timer').textContent = '';
     feedback.replaceChildren();
-    next.hidden = true;
-    next.textContent = session.index === session.questions.length - 1 ? 'Переглянути результат' : 'Наступне питання';
+    next.hidden = !exam;
+    next.textContent = exam ? 'Далі' : session.index === session.questions.length - 1
+      ? 'Переглянути результат' : 'Наступне питання';
+    next.disabled = exam && session.index === session.questions.length - 1;
     options.replaceChildren();
-    for (const answer of shuffle(q.answers)) {
+    for (const answer of session.optionOrder.get(q.id)) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'button att-option';
       button.textContent = answer;
+      if (exam) button.setAttribute('aria-pressed', String(session.selections.get(q.id) === answer));
       button.addEventListener('click', () => choose(q, answer, button));
       options.append(button);
     }
     byId('question').focus();
+  }
+
+  function renderMap() {
+    const buttons = session.questions.map((q, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button att-map-item';
+      button.textContent = String(index + 1);
+      const answered = session.answers.has(q.id);
+      button.setAttribute('aria-label', 'Питання ' + (index + 1) + (answered ? ', з відповіддю' : ', без відповіді'));
+      if (index === session.index) button.setAttribute('aria-current', 'step');
+      if (answered) button.classList.add('att-recorded');
+      button.addEventListener('click', () => goTo(index));
+      return button;
+    });
+    map.replaceChildren(...buttons);
+  }
+
+  function goTo(index) {
+    if (!session || index < 0 || index >= session.questions.length) return;
+    if (session.deadline && Date.now() >= session.deadline) return finish(true);
+    session.index = index;
+    renderQuestion();
+  }
+
+  function clearFinishNotice() {
+    session.finishPending = false;
+    finishNote.hidden = true;
+    finishButton.textContent = session.mode === 'exam' ? 'Здати іспит' : 'Завершити спробу';
   }
 
   function sourceLink(q) {
@@ -137,20 +197,25 @@
   }
 
   function choose(q, answer, button) {
-    if (!session || session.answers.has(q.id)) return;
+    if (!session || (session.mode !== 'exam' && session.answers.has(q.id))) return;
     if (session.deadline && Date.now() >= session.deadline) return finish(true);
     const correct = answer === q.answers[0];
     session.answers.set(q.id, correct);
+    session.selections.set(q.id, answer);
+    if (session.mode === 'exam') {
+      clearFinishNotice();
+      for (const option of options.children) option.setAttribute('aria-pressed', String(option === button));
+      byId('position').textContent = 'Питання ' + (session.index + 1) + ' із ' + session.questions.length + ' · Відповідей: ' + session.answers.size;
+      renderMap();
+      feedback.textContent = 'Відповідь записано. Пояснення будуть після завершення.';
+      return;
+    }
     for (const choice of options.children) {
       choice.disabled = true;
-      if (session.mode !== 'exam' && choice.textContent === q.answers[0]) choice.classList.add('att-correct');
+      if (choice.textContent === q.answers[0]) choice.classList.add('att-correct');
     }
-    if (session.mode === 'exam') {
-      feedback.textContent = 'Відповідь записано. Пояснення будуть після завершення.';
-    } else {
-      if (!correct) button.classList.add('att-incorrect');
-      feedback.append((correct ? 'Правильно. ' : 'Правильна відповідь: ' + q.answers[0] + '. ') + q.explanation + ' ', sourceLink(q));
-    }
+    if (!correct) button.classList.add('att-incorrect');
+    feedback.append((correct ? 'Правильно. ' : 'Правильна відповідь: ' + q.answers[0] + '. ') + q.explanation + ' ', sourceLink(q));
     next.hidden = false;
     next.focus();
   }
@@ -174,7 +239,7 @@
       const li = document.createElement('li');
       const title = document.createElement('strong');
       title.textContent = q.text + ' ';
-      li.append(title, (answered ? 'Правильна відповідь: ' : 'Без відповіді. Правильно: ') + q.answers[0]
+      li.append(title, (answered ? 'Ваша відповідь: ' + session.selections.get(q.id) + '. Правильно: ' : 'Без відповіді. Правильно: ') + q.answers[0]
         + '. ' + q.explanation + ' ', sourceLink(q));
       corrections.append(li);
     }
@@ -185,12 +250,13 @@
       try { localStorage.setItem(storageKey, JSON.stringify(stats)); } catch { /* Keep this visit's statistics. */ }
     }
     byId('score').textContent = (timedOut ? 'Час вичерпано. ' : '') + 'Правильних відповідей: ' + correct
-      + ' із ' + session.questions.length + ' · Без відповіді: ' + (session.questions.length - count) + '.';
+      + ' із ' + session.questions.length + ' · Помилок: ' + (count - correct) + ' · Без відповіді: ' + (session.questions.length - count) + '.';
     byId('corrections').replaceChildren(corrections);
     session = null;
     questionPanel.hidden = true;
     result.hidden = false;
     refreshStats();
+    byId('repeat').hidden = review.disabled;
     byId('result-title').focus();
   }
 
@@ -200,13 +266,29 @@
   });
   role.addEventListener('change', refreshSetup);
   category.addEventListener('change', refreshSetup);
+  countInput.addEventListener('change', refreshScope);
+  minutesInput.addEventListener('input', refreshScope);
+  previous.addEventListener('click', () => goTo(session.index - 1));
   next.addEventListener('click', () => {
     if (!session) return;
     if (session.deadline && Date.now() >= session.deadline) return finish(true);
-    if (++session.index === session.questions.length) finish();
-    else renderQuestion();
+    if (session.index + 1 === session.questions.length) finish();
+    else goTo(session.index + 1);
   });
-  byId('finish').addEventListener('click', () => finish());
+  finishButton.addEventListener('click', () => {
+    if (!session) return;
+    if (session.deadline && Date.now() >= session.deadline) return finish(true);
+    const unanswered = session.questions.length - session.answers.size;
+    if (session.mode === 'exam' && unanswered && !session.finishPending) {
+      session.finishPending = true;
+      finishNote.textContent = 'Без відповіді: ' + unanswered + '. Поверніться до питань або підтвердіть здачу.';
+      finishNote.hidden = false;
+      finishButton.textContent = 'Підтвердити здачу';
+      return;
+    }
+    finish();
+  });
+  byId('repeat').addEventListener('click', () => start('review'));
   byId('restart').addEventListener('click', () => {
     result.hidden = true;
     setup.hidden = false;

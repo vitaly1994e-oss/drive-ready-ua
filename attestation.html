@@ -34,7 +34,7 @@
 
   <section class="panel att-section" id="training" aria-labelledby="training-title">
     <h2 id="training-title">Навчальні білети та симуляція</h2>
-    <p>Білети містять авторські запитання з поясненнями та джерелами. Окремий відкритий банк саме для атестації спеціалістів не вдалося підтвердити. Симуляція відтворює комп’ютерний формат теоретичного етапу, а кількість питань і час є навчальними налаштуваннями.</p>
+    <p>Білети містять авторські запитання з поясненнями та джерелами. Окремий відкритий банк саме для атестації спеціалістів не вдалося підтвердити. Екзаменаційний режим відтворює комп’ютерний формат теоретичного етапу. Під час спроби можна пропускати питання й повертатися до них. Пояснення відкриваються після здачі.</p>
     <form id="att-setup">
       <div class="att-filters">
         <label for="att-role">Напрям
@@ -55,18 +55,29 @@
         </label>
       </div>
       <p id="att-scope" class="muted"></p>
+      <details class="att-exam-settings">
+        <summary>Налаштування екзаменаційного режиму</summary>
+        <p class="muted" id="att-settings-note">Навчальні значення. Змініть їх, якщо маєте підтверджені умови від свого сервісного центру. Кількість питань обмежена вибраною добіркою.</p>
+        <div class="att-filters" aria-describedby="att-settings-note">
+          <label for="att-exam-count">Кількість питань<select id="att-exam-count" class="field"></select></label>
+          <label for="att-exam-minutes">Час, хвилини<input id="att-exam-minutes" class="field" type="number" min="1" max="90" step="1" value="12" required></label>
+        </div>
+      </details>
       <div class="att-actions">
-        <button class="button primary" type="submit" value="practice">Відкрити білет</button>
+        <button class="button primary" type="submit" value="practice" formnovalidate>Відкрити білет</button>
         <button class="button" type="submit" value="exam">Симуляція з таймером</button>
-        <button class="button" type="submit" id="att-review" value="review">Робота над помилками</button>
+        <button class="button" type="submit" id="att-review" value="review" formnovalidate>Робота над помилками</button>
       </div>
     </form>
     <section id="att-question-panel" aria-labelledby="att-question" hidden>
-      <div class="att-progress"><p id="att-position" class="muted"></p><p id="att-timer" class="muted"></p></div>
+      <div class="att-progress"><p id="att-position" class="muted"></p><p id="att-timer" class="muted" role="timer"></p></div>
+      <nav id="att-map" class="att-map" aria-label="Перехід між питаннями" hidden></nav>
       <h3 id="att-question" tabindex="-1"></h3>
       <div id="att-options" class="att-options"></div>
       <p id="att-feedback" role="status" class="att-feedback"></p>
+      <p id="att-finish-note" role="status" hidden></p>
       <div class="att-actions">
+        <button id="att-previous" class="button" type="button" hidden>Попереднє питання</button>
         <button id="att-next" class="button primary" type="button" hidden>Наступне питання</button>
         <button id="att-finish" class="button" type="button">Завершити спробу</button>
       </div>
@@ -76,6 +87,7 @@
       <p id="att-score"></p>
       <ol id="att-corrections" class="att-corrections"></ol>
       <button id="att-restart" class="button" type="button">До налаштувань</button>
+      <button id="att-repeat" class="button primary" type="button" hidden>Повторити помилки</button>
     </section>
     <noscript><p>Для проходження білетів увімкніть JavaScript. Порядок і джерела доступні нижче.</p></noscript>
   </section>

@@ -311,7 +311,16 @@ try {
  assert.equal(await mp.locator('#att-category').isVisible(),false);
  await mp.clock.install();
  await mp.getByRole('button',{name:'Симуляція з таймером'}).click();
+ await mp.locator('#att-next').click();
+ assert.match(await mp.locator('#att-position').innerText(),/Питання 2/);
  await mp.locator('#att-options button').first().click();
+ await mp.getByRole('button',{name:'Питання 1, без відповіді',exact:true}).click();
+ assert.match(await mp.locator('#att-position').innerText(),/Питання 1.*Відповідей: 1/);
+ await mp.getByRole('button',{name:'Питання 2, з відповіддю',exact:true}).click();
+ assert.equal(await mp.locator('#att-options button[aria-pressed="true"]').count(),1);
+ await mp.locator('#att-options button[aria-pressed="false"]').first().click();
+ await mp.locator('#att-finish').click();
+ assert.match(await mp.locator('#att-finish-note').innerText(),/Без відповіді: 9/);
  assert.match(await mp.locator('#att-feedback').innerText(),/після завершення/);
  await mp.clock.fastForward('13:00');
  assert.match(await mp.locator('#att-score').innerText(),/Час вичерпано/);

@@ -14,3 +14,11 @@
 .att-corrections { padding-inline-start: 1.35rem; }
 .att-corrections li { padding: .45rem 0; }
 @media (max-width: 480px) { .att-actions > .button { flex: 1 1 100%; } }
+
+.att-exam-settings { margin-block: 1rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .75rem; }
+.att-exam-settings summary { cursor: pointer; font-weight: 650; }
+.att-exam-settings input { width: 100%; min-height: 44px; }
+.att-map { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: 0 1rem; }
+.att-map .att-map-item { min-width: 44px; min-height: 44px; padding: .4rem; justify-content: center; }
+.att-map .att-recorded { border-color: #6aa7d1; }
+.att-map [aria-current="step"], .att-options [aria-pressed="true"] { outline: 2px solid #6aa7d1; outline-offset: 2px; }
