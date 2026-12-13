@@ -20,6 +20,7 @@ try {
  assert.equal(await page.locator('.hero-attestation a[href="/attestation.html#training"]').count(),1);
  assert.equal(await page.locator('.hero-attestation a[href="/attestation.html#instructor-practical"]').count(),1);
  assert.equal(await page.locator('.hero-attestation a[href="/attestation.html#procedure"]').count(),1);
+ assert.equal(await page.locator('.hero-attestation').evaluate(el=>el.getBoundingClientRect().bottom <= innerHeight),true);
  assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
  await page.locator('#theme-toggle').click();
  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
