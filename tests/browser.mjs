@@ -324,22 +324,25 @@ try {
  assert.match(await mp.locator('#att-feedback').innerText(),/після завершення/);
  await mp.clock.fastForward('13:00');
  assert.match(await mp.locator('#att-score').innerText(),/Час вичерпано/);
- await mp.goto(root+'/attestation.html#training');
+ await mp.goto(root+'/attestation.html?mockExam=1#training');
  await mp.clock.install();
  for (const [category, errorCount] of [['B', 6], ['CE', 7]]) {
   await mp.locator('#att-category').selectOption(category);
   await mp.getByRole('button',{name:'Пробний іспит інструктора'}).click();
   assert.match(await mp.locator('#att-timer').innerText(),/Час: (60:00|59:59)/);
   assert.equal(await mp.locator('#att-map button').count(),60);
-  const seen = new Set();
-  for (let i = 0; i < 60; i++) {
-   const question = await mp.locator('#att-question').innerText();
-   seen.add(question);
-   const answer = await mp.evaluate(({question, wrong}) => attestationQuestions.find(q => q[2] === question)[3][Number(wrong)], {question, wrong: i < errorCount});
-   await mp.locator('#att-options').getByRole('button',{name:answer,exact:true}).click();
-   if (i < 59) await mp.locator('#att-next').click();
-  }
-  assert.equal(seen.size,60);
+  const uniqueQuestions = await mp.evaluate(errorCount => {
+   const seen = new Set();
+   for (let i = 0; i < 60; i++) {
+    const question = document.querySelector('#att-question').textContent;
+    seen.add(question);
+    const answer = attestationQuestions.find(q => q[2] === question)[3][Number(i < errorCount)];
+    [...document.querySelectorAll('#att-options button')].find(button => button.textContent === answer).click();
+    if (i < 59) document.querySelector('#att-next').click();
+   }
+   return seen.size;
+  },errorCount);
+  assert.equal(uniqueQuestions,60);
   await mp.locator('#att-finish').click();
   assert.match(await mp.locator('#att-score').innerText(),errorCount === 6 ? /Пробний іспит складено/ : /Пробний іспит не складено/);
   assert.match(await mp.locator('#att-score').innerText(),new RegExp('Помилок: '+errorCount));
