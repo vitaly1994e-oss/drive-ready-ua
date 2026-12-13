@@ -8,7 +8,7 @@ const theme=load('theme','light')==='light'?'light':'dark';document.documentElem
 if(!document.querySelector('link[href="brand-ua.css"]')){const brandStyle=document.createElement('link');brandStyle.rel='stylesheet';brandStyle.href='/brand-ua.css';document.head.append(brandStyle)}
 const links=[
 ["index.html","Головна"],["learn.html","Навчання"],["quiz.html","Тести ПДР"],["routes.html","Маршрути"],["practice.html","Практика"],
-["coach.html","Іспит"],["intersections.html","Перехрестя"],["official-questions.html","Питання МВС"],
+["coach.html","Іспит"],["exam-errors.html","Помилки на іспиті"],["intersections.html","Перехрестя"],["official-questions.html","Питання МВС"],
 ["exam-checklist.html","Чекліст"],["instructor.html","Інструктору"],["profile.html","Мій прогрес"],
 ["ads.html","Автошколам"],["https://drive-time-booking-ov62.onrender.com/","Запис на водіння"]
 ];
