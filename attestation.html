@@ -56,8 +56,9 @@
         </label>
       </div>
       <p id="att-scope" class="muted"></p>
+      <p id="att-instructor-format" class="muted">Для інструкторів: 60 випадкових запитань за 60 хвилин, до 6 помилок. Пропуски зараховуються як помилки. Запитання навчальні, укладені за відкритими джерелами.</p>
       <details class="att-exam-settings">
-        <summary>Налаштування екзаменаційного режиму</summary>
+        <summary>Налаштування короткої симуляції</summary>
         <p class="muted" id="att-settings-note">Навчальні значення. Змініть їх, якщо маєте підтверджені умови від свого сервісного центру. Кількість питань обмежена вибраною добіркою.</p>
         <div class="att-filters" aria-describedby="att-settings-note">
           <label for="att-exam-count">Кількість питань<select id="att-exam-count" class="field"></select></label>
@@ -65,7 +66,8 @@
         </div>
       </details>
       <div class="att-actions">
-        <button class="button primary" type="submit" value="practice" formnovalidate>Відкрити білет</button>
+        <button class="button primary" type="submit" id="att-full-exam" value="full-exam" formnovalidate>Пробний іспит інструктора</button>
+        <button class="button" type="submit" value="practice" formnovalidate>Відкрити білет</button>
         <button class="button" type="submit" value="exam">Симуляція з таймером</button>
         <button class="button" type="submit" id="att-review" value="review" formnovalidate>Робота над помилками</button>
       </div>
