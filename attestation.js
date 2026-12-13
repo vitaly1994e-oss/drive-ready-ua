@@ -1,0 +1,216 @@
+(() => {
+  const byId = id => document.getElementById('att-' + id);
+  const setup = byId('setup');
+  const role = byId('role');
+  const category = byId('category');
+  const ticket = byId('ticket');
+  const review = byId('review');
+  const options = byId('options');
+  const categories = ['A1','A','B1','B','C1','C','D1','D','BE','C1E','CE','D1E','DE','T'];
+  const questionPanel = byId('question-panel');
+  const result = byId('result');
+  const next = byId('next');
+  const feedback = byId('feedback');
+  const storageKey = 'dru-attestation-v1';
+  const ticketSize = 6;
+  const examSize = 10;
+  const examMinutes = 12;
+  const questions = attestationQuestions.map(([id, track, text, answers, explanation, source, tags]) =>
+    ({id, track, text, answers, explanation, source, tags}));
+  let stats = {attempts: {}, mistakes: []};
+  let session;
+  let clock;
+  try {
+    const raw = JSON.parse(localStorage.getItem(storageKey));
+    if (raw && typeof raw.attempts === 'object' && raw.attempts && Array.isArray(raw.mistakes)) stats = raw;
+  } catch {
+    // Training stays available when browser storage is blocked.
+  }
+
+  category.replaceChildren(...categories.map(value => new Option(value, value)));
+  category.value = 'B';
+
+  function shuffle(items) {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function bank() {
+    return [
+      ...questions.filter(q => q.track === role.value && (!q.tags || q.tags.includes(category.value))),
+      ...questions.filter(q => q.track === 'common'),
+    ];
+  }
+
+  function selectedScope() {
+    return role.value + (role.value === 'instructor' ? ':' + category.value : '');
+  }
+
+  function refreshStats() {
+    const all = bank();
+    const misses = all.filter(q => stats.mistakes.includes(q.id)).length;
+    review.disabled = misses === 0;
+    review.textContent = 'Робота над помилками (' + misses + ')';
+    const record = stats.attempts[selectedScope()];
+    const summary = record ? 'Спроб: ' + record.count + ' · Правильних відповідей: ' + record.correct + ' із ' + record.answered
+      : 'Для цього напряму ще немає завершених спроб.';
+    byId('stats').textContent = summary + ' · Питань для повторення: ' + misses + '.';
+  }
+
+  function refreshSetup() {
+    const practical = role.value === 'instructor';
+    byId('category-label').hidden = !practical;
+    category.disabled = !practical;
+    const all = bank();
+    ticket.replaceChildren(...Array.from({length: Math.ceil(all.length / ticketSize)}, (_, i) =>
+      new Option('Білет ' + (i + 1) + ' · ' + Math.min(ticketSize, all.length - i * ticketSize) + ' питань', String(i))));
+    byId('scope').textContent = 'Питань у добірці: ' + all.length + '. Симуляція: ' + examSize + ' питань за ' + examMinutes + ' хвилин.'
+      + (practical ? ' Онлайн доступний теоретичний етап. Практичний іспит складають у сервісному центрі.' : '');
+    refreshStats();
+  }
+
+  function start(mode) {
+    const all = bank();
+    let selected;
+    if (mode === 'exam') {
+      const specialized = shuffle(all.filter(q => q.track !== 'common'));
+      const common = shuffle(all.filter(q => q.track === 'common'));
+      selected = shuffle([...specialized, ...common].slice(0, examSize));
+    } else if (mode === 'review') {
+      selected = all.filter(q => stats.mistakes.includes(q.id));
+    } else {
+      const startIndex = Number(ticket.value) * ticketSize;
+      selected = all.slice(startIndex, startIndex + ticketSize);
+    }
+    if (!selected.length) return;
+    session = {
+      mode, questions: selected, index: 0, answers: new Map(),
+      deadline: mode === 'exam' ? Date.now() + examMinutes * 60_000 : null,
+    };
+    setup.hidden = true;
+    result.hidden = true;
+    questionPanel.hidden = false;
+    renderQuestion();
+    if (session.deadline) {
+      tick();
+      clock = setInterval(tick, 250);
+    }
+  }
+
+  function tick() {
+    const left = Math.max(0, Math.ceil((session.deadline - Date.now()) / 1000));
+    const time = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    byId('timer').textContent = 'Час: ' + time;
+    if (!left) finish(true);
+  }
+
+  function renderQuestion() {
+    const q = session.questions[session.index];
+    byId('question').textContent = q.text;
+    byId('position').textContent = 'Питання ' + (session.index + 1) + ' із ' + session.questions.length;
+    if (!session.deadline) byId('timer').textContent = '';
+    feedback.replaceChildren();
+    next.hidden = true;
+    next.textContent = session.index === session.questions.length - 1 ? 'Переглянути результат' : 'Наступне питання';
+    options.replaceChildren();
+    for (const answer of shuffle(q.answers)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button att-option';
+      button.textContent = answer;
+      button.addEventListener('click', () => choose(q, answer, button));
+      options.append(button);
+    }
+    byId('question').focus();
+  }
+
+  function sourceLink(q) {
+    const [label, url] = attestationSources[q.source];
+    const a = document.createElement('a');
+    a.href = url;
+    a.textContent = label;
+    return a;
+  }
+
+  function choose(q, answer, button) {
+    if (!session || session.answers.has(q.id)) return;
+    if (session.deadline && Date.now() >= session.deadline) return finish(true);
+    const correct = answer === q.answers[0];
+    session.answers.set(q.id, correct);
+    for (const choice of options.children) {
+      choice.disabled = true;
+      if (session.mode !== 'exam' && choice.textContent === q.answers[0]) choice.classList.add('att-correct');
+    }
+    if (session.mode === 'exam') {
+      feedback.textContent = 'Відповідь записано. Пояснення будуть після завершення.';
+    } else {
+      if (!correct) button.classList.add('att-incorrect');
+      feedback.append((correct ? 'Правильно. ' : 'Правильна відповідь: ' + q.answers[0] + '. ') + q.explanation + ' ', sourceLink(q));
+    }
+    next.hidden = false;
+    next.focus();
+  }
+
+  function finish(timedOut = false) {
+    if (!session) return;
+    clearInterval(clock);
+    const scope = selectedScope();
+    const attempt = stats.attempts[scope] || {count: 0, correct: 0, answered: 0};
+    const mistakes = new Set(stats.mistakes);
+    let correct = 0;
+    const corrections = document.createDocumentFragment();
+    for (const q of session.questions) {
+      const answered = session.answers.has(q.id);
+      if (session.answers.get(q.id)) {
+        correct++;
+        mistakes.delete(q.id);
+        continue;
+      }
+      if (answered) mistakes.add(q.id);
+      const li = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = q.text + ' ';
+      li.append(title, (answered ? 'Правильна відповідь: ' : 'Без відповіді. Правильно: ') + q.answers[0]
+        + '. ' + q.explanation + ' ', sourceLink(q));
+      corrections.append(li);
+    }
+    const count = session.answers.size;
+    if (count || timedOut) {
+      stats.attempts[scope] = {count: attempt.count + 1, correct: attempt.correct + correct, answered: attempt.answered + count};
+      stats.mistakes = [...mistakes];
+      try { localStorage.setItem(storageKey, JSON.stringify(stats)); } catch { /* Keep this visit's statistics. */ }
+    }
+    byId('score').textContent = (timedOut ? 'Час вичерпано. ' : '') + 'Правильних відповідей: ' + correct
+      + ' із ' + session.questions.length + ' · Без відповіді: ' + (session.questions.length - count) + '.';
+    byId('corrections').replaceChildren(corrections);
+    session = null;
+    questionPanel.hidden = true;
+    result.hidden = false;
+    refreshStats();
+    byId('result-title').focus();
+  }
+
+  setup.addEventListener('submit', event => {
+    event.preventDefault();
+    start(event.submitter?.value || 'practice');
+  });
+  role.addEventListener('change', refreshSetup);
+  category.addEventListener('change', refreshSetup);
+  next.addEventListener('click', () => {
+    if (!session) return;
+    if (session.deadline && Date.now() >= session.deadline) return finish(true);
+    if (++session.index === session.questions.length) finish();
+    else renderQuestion();
+  });
+  byId('finish').addEventListener('click', () => finish());
+  byId('restart').addEventListener('click', () => {
+    result.hidden = true;
+    setup.hidden = false;
+    role.focus();
+  });
+  refreshSetup();
+})();
