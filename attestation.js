@@ -20,6 +20,7 @@
   const storageKey = 'dru-attestation-v1';
   const ticketSize = 6;
   const defaultExamSize = 10;
+  const instructorExam = {count: 60, minutes: 60, maxErrors: 6};
   const questions = attestationQuestions.map(([id, track, text, answers, explanation, source, tags]) =>
     ({id, track, text, answers, explanation, source, tags}));
   let stats = {attempts: {}, mistakes: []};
@@ -70,6 +71,8 @@
     const practical = role.value === 'instructor';
     byId('category-label').hidden = !practical;
     category.disabled = !practical;
+    byId('full-exam').hidden = !practical;
+    byId('instructor-format').hidden = !practical;
     const all = bank();
     ticket.replaceChildren(...Array.from({length: Math.ceil(all.length / ticketSize)}, (_, i) =>
       new Option('Білет ' + (i + 1) + ' · ' + Math.min(ticketSize, all.length - i * ticketSize) + ' питань', String(i))));
@@ -83,7 +86,7 @@
   function refreshScope() {
     const practical = role.value === 'instructor';
     const minutes = minutesInput.validity.valid && minutesInput.value ? minutesInput.value : '—';
-    byId('scope').textContent = 'Питань у добірці: ' + bank().length + '. Симуляція: '
+    byId('scope').textContent = 'Питань у добірці: ' + bank().length + '. Коротка симуляція: '
       + countInput.value + ' питань · ' + minutes + ' хв.'
       + (practical ? ' Онлайн доступний теоретичний етап. Практичний іспит складають у сервісному центрі.' : '');
   }
@@ -91,7 +94,12 @@
   function start(mode) {
     const all = bank();
     let selected;
-    if (mode === 'exam') {
+    const fullExam = mode === 'full-exam';
+    if (fullExam) {
+      if (role.value !== 'instructor' || all.length < instructorExam.count) return;
+      selected = shuffle(all).slice(0, instructorExam.count);
+      mode = 'exam';
+    } else if (mode === 'exam') {
       const specialized = shuffle(all.filter(q => q.track !== 'common'));
       const common = shuffle(all.filter(q => q.track === 'common'));
       const count = Number(countInput.value);
@@ -106,11 +114,11 @@
     }
     if (!selected.length) return;
     session = {
-      mode, questions: selected, index: 0, answers: new Map(),
+      mode, fullExam, questions: selected, index: 0, answers: new Map(),
       selections: new Map(),
       optionOrder: new Map(selected.map(q => [q.id, shuffle(q.answers)])),
       finishPending: false,
-      deadline: mode === 'exam' ? Date.now() + Number(minutesInput.value || 12) * 60_000 : null,
+      deadline: mode === 'exam' ? Date.now() + (fullExam ? instructorExam.minutes : Number(minutesInput.value || 12)) * 60_000 : null,
     };
     setup.hidden = true;
     result.hidden = true;
@@ -249,7 +257,11 @@
       stats.mistakes = [...mistakes];
       try { localStorage.setItem(storageKey, JSON.stringify(stats)); } catch { /* Keep this visit's statistics. */ }
     }
-    byId('score').textContent = (timedOut ? 'Час вичерпано. ' : '') + 'Правильних відповідей: ' + correct
+    const verdict = session.fullExam
+      ? (session.questions.length - correct <= instructorExam.maxErrors
+        ? 'Пробний іспит складено. ' : 'Пробний іспит не складено. ')
+      : '';
+    byId('score').textContent = verdict + (timedOut ? 'Час вичерпано. ' : '') + 'Правильних відповідей: ' + correct
       + ' із ' + session.questions.length + ' · Помилок: ' + (count - correct) + ' · Без відповіді: ' + (session.questions.length - count) + '.';
     byId('corrections').replaceChildren(corrections);
     session = null;
