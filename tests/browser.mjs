@@ -16,7 +16,7 @@ try {
  assert.equal(await page.locator('.premium-footer').count(),1);
  assert.ok(await page.locator('#nav-links a[href="/quiz.html"]').count()>0);
  assert.ok(await page.locator('.hero-actions a[href="routes.html"]').count()>0);
- assert.equal(await page.locator('.hero-actions .primary').getAttribute('href'),'quiz.html?start=diagnostic');
+ assert.equal(await page.locator('.hero-actions .primary').getAttribute('href'),'quiz.html?start=exam');
  assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
  await page.locator('#theme-toggle').click();
  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
@@ -153,6 +153,11 @@ try {
  await page.locator('#study-diagnostic').click();
  assert.equal(await page.locator('#question-number').innerText(),'1 / 10');
  assert.equal(await page.locator('#study-diagnostic').isDisabled(),true);
+ await page.goto(root+'/quiz.html?start=exam');
+ await page.locator('#start:enabled').waitFor();
+ assert.equal(await page.locator('#mode').inputValue(),'exam');
+ await page.getByRole('button',{name:'Продовжити тренування'}).click();
+ assert.equal(await page.locator('#question-number').innerText(),'1 / 10');
  await page.locator('#stop').click();
  await page.goto(root+'/quiz-training.html');
  await page.locator('#begin').click();
@@ -248,7 +253,13 @@ try {
  assert.match(mp.url(),/intersections.html/);
  await mp.goto(root+'/');
  await mp.locator('.hero-actions .primary').click();
- await mp.getByText('1 / 10',{exact:true}).waitFor({timeout:45000});
+ await mp.getByText('1 / 20',{exact:true}).waitFor({timeout:45000});
+ assert.equal(await mp.locator('#mode').inputValue(),'exam');
+ assert.match(await mp.locator('#timer').innerText(),/^(20:00|19:[0-5][0-9])$/);
+ const firstExamQuestion = await mp.locator('#question-text').innerText();
+ await mp.reload();
+ await mp.getByText('1 / 20',{exact:true}).waitFor({timeout:45000});
+ assert.equal(await mp.locator('#question-text').innerText(),firstExamQuestion);
   await mp.goto(root+'/ads.html');
  assert.equal(await mp.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'Horizontal overflow ads');
  assert.equal(await mp.locator('.ads-price-card').count(),3);
