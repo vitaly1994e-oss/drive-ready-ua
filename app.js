@@ -7,12 +7,12 @@ window.DRU={store,load,$};
 const theme=load('theme','light')==='light'?'light':'dark';document.documentElement.dataset.theme=theme;
 if(!document.querySelector('link[href="brand-ua.css"]')){const brandStyle=document.createElement('link');brandStyle.rel='stylesheet';brandStyle.href='/brand-ua.css';document.head.append(brandStyle)}
 const links=[
-["index.html","Головна"],["learn.html","Навчання"],["quiz.html","Тести ПДР"],["routes.html","Маршрути"],["practice.html","Практика"],
+["index.html","Головна"],["learn.html","Навчання"],["quiz.html","Тести ПДР"],["routes.html","Маршрути"],["practice.html","Практика"],["attestation.html","Атестація"],
 ["coach.html","Іспит"],["exam-errors.html","Помилки на іспиті"],["intersections.html","Перехрестя"],["official-questions.html","Питання МВС"],
-["exam-checklist.html","Чекліст"],["instructor.html","Інструктору"],["attestation.html","Атестація автошкіл"],["profile.html","Мій прогрес"],
+["exam-checklist.html","Чекліст"],["instructor.html","Інструктору"],["profile.html","Мій прогрес"],
 ["ads.html","Автошколам"]
 ];
-const main=links.slice(0,5),more=links.slice(5);
+const main=links.slice(0,6),more=links.slice(6);
 function navLink([href,label]){const a=document.createElement('a');a.href=/^(https:\/\/|mailto:)/.test(href)?href:'/'+href;a.textContent=label;const path=location.pathname.split('/').pop()||'index.html';if(href===path)a.setAttribute('aria-current','page');return a}
 function menu(){const header=$('#site-header');if(!header)return;
 const bar=document.createElement('div');bar.className='topbar';

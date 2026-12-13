@@ -1,0 +1,109 @@
+.service-hero.hero-premium {
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+  align-items: center;
+  min-height: 0;
+  padding: clamp(24px, 4.5vw, 56px);
+  gap: clamp(20px, 3.6vw, 44px);
+  border-radius: 22px;
+  background: #112e50;
+  box-shadow: none;
+}
+
+.service-hero.hero-premium::before { content: none; }
+.service-hero.hero-premium::after {
+  width: 96px;
+  height: 4px;
+  top: 0;
+  bottom: auto;
+  background: #ffd54f;
+}
+
+.service-hero.hero-premium h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4.2vw, 3.75rem);
+  line-height: 1.05;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.service-hero.hero-premium .hero-description {
+  margin: 12px 0 0;
+  color: #e2ebf5;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.service-hero.hero-premium .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.service-hero.hero-premium .hero-actions .button {
+  justify-content: center;
+  min-height: 48px;
+  text-align: center;
+}
+
+.service-hero .service-attestation {
+  min-width: 0;
+  padding: 16px 20px;
+  border: 1px solid #53708f;
+  border-radius: 14px;
+  background: #193b60;
+}
+
+.service-hero .service-attestation h2 {
+  margin: 0 0 8px;
+  font-size: 1.12rem;
+  font-weight: 730;
+  color: #fff;
+}
+
+.service-attestation-list { margin: 0; padding: 0; list-style: none; }
+.service-attestation-list li { border-top: 1px solid #53708f; }
+.service-attestation-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 0;
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.service-attestation-list a:hover { text-decoration: underline; }
+.service-attestation-list a span { color: #ffde79; }
+.service-hero a:focus-visible { outline: 2px solid #ffde79; outline-offset: 3px; }
+
+.service-directory .feature-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 0;
+}
+
+.service-directory .feature-card h3 { margin-top: 0; }
+.service-directory .feature-link { margin-top: auto; }
+
+@media (max-width: 820px) {
+  .service-hero.hero-premium {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 22px;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .service-hero.hero-premium { padding: 18px 14px; }
+  .service-hero.hero-premium h1 { font-size: clamp(1.8rem, 8vw, 2.4rem); }
+  .service-hero.hero-premium .hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .service-hero.hero-premium .hero-actions .primary { grid-column: 1 / -1; }
+  .service-hero.hero-premium .hero-actions .button { padding: 8px; line-height: 1.25; }
+  .service-hero .service-attestation { padding: 12px 14px; }
+}
+
+.premium-home .trust-item strong { color: var(--ink); }

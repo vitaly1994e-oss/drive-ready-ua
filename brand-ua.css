@@ -95,3 +95,6 @@ html[data-theme=light] body{background-image:radial-gradient(ellipse at 90% 6%,#
  .hero-premium .hero-actions{display:grid;grid-template-columns:1fr}
  .hero-premium .hero-actions .button{min-height:48px;justify-content:center;text-align:center}
 }
+
+html[data-theme=light] .nav .links > a[aria-current=page],
+html[data-theme=light] .nav .nav-mobile-extra > a[aria-current=page] { color: #112e50; }
