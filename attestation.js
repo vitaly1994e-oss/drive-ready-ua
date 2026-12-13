@@ -257,6 +257,9 @@
     result.hidden = false;
     refreshStats();
     byId('repeat').hidden = review.disabled;
+    const practicalLink = byId('to-practical');
+    practicalLink.hidden = role.value !== 'instructor';
+    practicalLink.href = '?practiceCategory=' + encodeURIComponent(category.value) + '#instructor-practical';
     byId('result-title').focus();
   }
 

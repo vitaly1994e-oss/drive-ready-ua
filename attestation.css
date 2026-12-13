@@ -22,3 +22,10 @@
 .att-map .att-map-item { min-width: 44px; min-height: 44px; padding: .4rem; justify-content: center; }
 .att-map .att-recorded { border-color: #6aa7d1; }
 .att-map [aria-current="step"], .att-options [aria-pressed="true"] { outline: 2px solid #6aa7d1; outline-offset: 2px; }
+
+.att-drive-tasks { display: grid; gap: .75rem; margin-block: 1rem; }
+.att-drive-row { padding: .85rem; border: 1px solid var(--line); border-radius: .7rem; }
+.att-drive-row label { font-weight: 700; }
+.att-drive-row p { margin: .3rem 0 .55rem; }
+.att-drive-row .field, #att-drive-category { min-height: 44px; }
+@media (max-width: 480px) { .att-drive-row .field, #att-drive-category { width: 100%; } }

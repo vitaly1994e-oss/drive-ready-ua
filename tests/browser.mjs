@@ -324,6 +324,19 @@ try {
  assert.match(await mp.locator('#att-feedback').innerText(),/після завершення/);
  await mp.clock.fastForward('13:00');
  assert.match(await mp.locator('#att-score').innerText(),/Час вичерпано/);
+ await mp.goto(root+'/attestation.html?practiceCategory=CE#instructor-practical');
+ assert.equal(await mp.locator('#att-drive-category').inputValue(),'CE');
+ await mp.locator('#att-drive-trailer').selectOption('retry');
+ await mp.locator('#att-drive-prepare').selectOption('done');
+ await mp.getByRole('button',{name:'Підбити підсумки'}).click();
+ assert.match(await mp.locator('#att-drive-result').innerText(),/Виконано: 1 із 5/);
+ assert.match(await mp.locator('#att-drive-result').innerText(),/Повторіть: Рух із причепом/);
+ await mp.reload();
+ assert.equal(await mp.locator('#att-drive-trailer').inputValue(),'retry');
+ await mp.locator('#att-drive-category').selectOption('D');
+ assert.equal(await mp.locator('#att-drive-prepare').inputValue(),'');
+ assert.equal(await mp.locator('#att-drive-bus').isVisible(),true);
+
 
  await mobile.close();
  assert.deepEqual(exceptions,[]);

@@ -20,6 +20,7 @@
   <script defer src="/app.js"></script>
   <script defer src="/attestation-questions.js"></script>
   <script defer src="/attestation.js"></script>
+  <script defer src="/attestation-practical.js"></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Атестація інструкторів та викладачів автошкіл","url":"https://drive-ready-ua.onrender.com/attestation.html","inLanguage":"uk","isPartOf":{"@type":"WebSite","name":"DRIVE READY UA","url":"https://drive-ready-ua.onrender.com/"}}</script>
 </head>
 <body>
@@ -29,7 +30,7 @@
     <span class="eyebrow">Безкоштовна підготовка</span>
     <h1 class="page-title">Атестація інструкторів та викладачів автошкіл</h1>
     <p class="lead">Виберіть свій напрям, опрацюйте навчальні питання та перевірте себе перед атестацією в сервісному центрі МВС.</p>
-    <div class="att-actions"><a class="button primary" href="#training">Почати підготовку</a><a class="button" href="#procedure">Порядок атестації</a></div>
+    <div class="att-actions"><a class="button primary" href="#training">1. Теоретичний етап</a><a class="button" href="#instructor-practical">2. Практичний етап</a><a class="button" href="#procedure">Порядок атестації</a></div>
   </header>
 
   <section class="panel att-section" id="training" aria-labelledby="training-title">
@@ -88,8 +89,26 @@
       <ol id="att-corrections" class="att-corrections"></ol>
       <button id="att-restart" class="button" type="button">До налаштувань</button>
       <button id="att-repeat" class="button primary" type="button" hidden>Повторити помилки</button>
+      <a id="att-to-practical" class="button" href="#instructor-practical" hidden>До практичного етапу</a>
     </section>
     <noscript><p>Для проходження білетів увімкніть JavaScript. Порядок і джерела доступні нижче.</p></noscript>
+  </section>
+
+  <section class="panel att-section" id="instructor-practical" aria-labelledby="practical-title">
+    <span class="eyebrow">Етап 2 · Інструктор з практичного керування</span>
+    <h2 id="practical-title">Репетиція практичного іспиту інструктора</h2>
+    <p>Оберіть категорію та пройдіть послідовність вправ разом зі спостерігачем. Позначайте результат після безпечної зупинки. Це навчальний протокол. Офіційні завдання й оцінювання визначає сервісний центр МВС.</p>
+    <form id="att-drive-form">
+      <label for="att-drive-category">Категорія транспортного засобу</label>
+      <select id="att-drive-category" class="field"></select>
+      <div id="att-drive-tasks" class="att-drive-tasks"></div>
+      <div class="att-actions">
+        <button class="button primary" type="submit">Підбити підсумки</button>
+        <button id="att-drive-reset" class="button" type="button">Нова репетиція</button>
+      </div>
+    </form>
+    <div id="att-drive-result" role="status"></div>
+    <noscript><p>Для інтерактивного протоколу увімкніть JavaScript.</p></noscript>
   </section>
 
   <section class="panel att-section" aria-labelledby="att-stats-title">
