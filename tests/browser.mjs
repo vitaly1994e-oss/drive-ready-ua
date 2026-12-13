@@ -15,6 +15,8 @@ try {
  assert.ok(await page.locator('.trustbar').count()>0);
  assert.equal(await page.locator('.premium-footer').count(),1);
  assert.ok(await page.locator('#nav-links a[href="/quiz.html"]').count()>0);
+ assert.equal(await page.locator('#nav-links > a[href="/attestation.html"]').count(),1);
+ assert.equal(await page.locator('.hero-actions a[href="practice.html"]').count(),1);
  assert.ok(await page.locator('.hero-actions a[href="routes.html"]').count()>0);
  assert.equal(await page.locator('.hero-actions .primary').getAttribute('href'),'quiz.html?start=exam');
  assert.equal(await page.locator('.hero-attestation a[href="/attestation.html#training"]').count(),1);
