@@ -9,7 +9,7 @@ if(!document.querySelector('link[href="brand-ua.css"]')){const brandStyle=docume
 const links=[
 ["index.html","Головна"],["learn.html","Навчання"],["quiz.html","Тести ПДР"],["routes.html","Маршрути"],["practice.html","Практика"],
 ["coach.html","Іспит"],["exam-errors.html","Помилки на іспиті"],["intersections.html","Перехрестя"],["official-questions.html","Питання МВС"],
-["exam-checklist.html","Чекліст"],["instructor.html","Інструктору"],["profile.html","Мій прогрес"],
+["exam-checklist.html","Чекліст"],["instructor.html","Інструктору"],["attestation.html","Атестація автошкіл"],["profile.html","Мій прогрес"],
 ["ads.html","Автошколам"]
 ];
 const main=links.slice(0,5),more=links.slice(5);

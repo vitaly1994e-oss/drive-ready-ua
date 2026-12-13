@@ -1,0 +1,16 @@
+.att-section { margin-block: 1.25rem; scroll-margin-top: 5rem; }
+.att-section li + li { margin-top: .5rem; }
+.att-filters { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.att-filters label { display: grid; gap: .35rem; font-weight: 650; }
+.att-filters select { width: 100%; min-height: 44px; }
+.att-actions, .att-progress { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.att-progress { justify-content: space-between; }
+.att-options { display: grid; gap: .65rem; }
+.att-option { min-height: 48px; justify-content: flex-start; text-align: left; white-space: normal; }
+.att-options .att-correct { outline: 2px solid #3bb582; }
+.att-options .att-incorrect { outline: 2px solid #ed816c; }
+.att-feedback:empty, .att-section [hidden] { display: none; }
+.att-feedback { margin-block: 1rem; }
+.att-corrections { padding-inline-start: 1.35rem; }
+.att-corrections li { padding: .45rem 0; }
+@media (max-width: 480px) { .att-actions > .button { flex: 1 1 100%; } }
