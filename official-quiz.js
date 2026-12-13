@@ -157,12 +157,16 @@ $('#category').value=CAT[dataState.category]?dataState.category:'B';updateStats(
 (async()=>{try{await fetchData();updateCategories();$('#start').disabled=false;const saved=readSession();
  resumeButton.hidden=!saved;
  const requestedMode=new URLSearchParams(location.search).get('start');
- if(requestedMode==='exam' || requestedMode==='diagnostic'){
-  selectMode(requestedMode);
-  if(!saved || (saved.mode===requestedMode && !resumeSession(saved))){
+ if(requestedMode==='exam'){
+  selectMode('exam');
+  if(saved) setText('#study-recommendation','У вас є незавершена спроба. Продовжте її або натисніть «Старт», щоб почати нову.');
+ }else if(requestedMode==='diagnostic'){
+  if(!saved || (saved.mode==='diagnostic' && !resumeSession(saved))){
+   selectMode('diagnostic');
    start();
-  }else if(saved.mode!==requestedMode){
-   setText('#study-recommendation','У вас є незавершене тренування. Продовжте його або натисніть «Почати тест», щоб розпочати нову спробу.');
+  }else if(saved.mode!=='diagnostic'){
+   selectMode('diagnostic');
+   setText('#study-recommendation','У вас є незавершена спроба. Продовжте її або натисніть «Старт», щоб почати нову.');
   }
  }
  setBankStatus(bank.length===2332?'2 332 питань · відкритий набір на основі документів ГСЦ МВС, збірка 16.08.2026':'Завантажено '+bank.length+' питань; звіряй із офіційним джерелом.')}catch(error){setText('#study-recommendation','Банк питань тимчасово недоступний.');setText('#bank-count','Неможливо завантажити банк питань');setBankStatus('Джерело тимчасово недоступне. Спробуй оновити сторінку. '+error.message);const p=document.createElement('a');p.className='button';p.href='quiz-training.html';p.textContent='Перейти до авторських навчальних вправ';$('#bank-status').after(p);}})();
