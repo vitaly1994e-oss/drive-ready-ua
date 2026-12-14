@@ -396,6 +396,32 @@ try {
  await mp.getByRole('button',{name:'Пробний іспит інструктора'}).click();
  await mp.clock.fastForward('01:00:00');
  assert.match(await mp.locator('#att-score').innerText(),/Час вичерпано.*Без відповіді: 60/);
+ await mp.locator('#att-restart').click();
+ for (const timedOut of [true, false]) {
+  await mp.locator('#att-category').selectOption('B');
+  await mp.getByRole('button',{name:'Пробний іспит інструктора'}).click();
+  await mp.evaluate(() => {
+   document.querySelector('#att-next').click(); // Leave question 1 blank.
+   for (let i = 1; i < 60; i++) {
+    const question = document.querySelector('#att-question').textContent;
+    const entry = attestationQuestions.find(q => q[2] === question);
+    [...document.querySelectorAll('#att-options button')].find(button => button.textContent === entry[3][0]).click();
+    if (i < 59) document.querySelector('#att-next').click();
+   }
+  });
+  if (timedOut) {
+   await mp.clock.fastForward('01:00:00');
+  } else {
+   await mp.locator('#att-finish').click();
+   assert.match(await mp.locator('#att-finish-note').innerText(),/Без відповіді: 1/);
+   await mp.getByRole('button',{name:'Підтвердити здачу'}).click();
+  }
+  const verdict = await mp.locator('#att-score').innerText();
+  assert.match(verdict,/Пробний іспит не складено/);
+  assert.match(verdict,/Правильних відповідей: 59 із 60 · Помилок: 0 · Без відповіді: 1\./);
+  assert.equal(verdict.includes('Час вичерпано'),timedOut);
+  await mp.locator('#att-restart').click();
+ }
  await mp.goto(root+'/attestation.html?practiceCategory=CE#instructor-practical');
  assert.equal(await mp.locator('#att-drive-category').inputValue(),'CE');
  await mp.locator('#att-drive-trailer').selectOption('retry');
