@@ -4,6 +4,8 @@
   const role = byId('role');
   const category = byId('category');
   const ticket = byId('ticket');
+  const topic = byId('topic');
+  const instructorTopics = ['truck', 'bus', 'insurance', 'aid'];
   const review = byId('review');
   const options = byId('options');
   const categories = ['A1','A','B1','B','C1','C','D1','D','BE','C1E','CE','D1E','DE','T'];
@@ -20,9 +22,9 @@
   const storageKey = 'dru-attestation-v1';
   const ticketSize = 6;
   const defaultExamSize = 10;
-  const instructorExam = {count: 60, minutes: 60, maxErrors: 6};
-  const questions = attestationQuestions.map(([id, track, text, answers, explanation, source, tags]) =>
-    ({id, track, text, answers, explanation, source, tags}));
+  const instructorExam = {count: 60, minutes: 60, maxErrors: 6, questionsPerTopic: 6};
+  const questions = attestationQuestions.map(([id, track, text, answers, explanation, source, tags, topic]) =>
+    ({id, track, text, answers, explanation, source, tags, topic}));
   let stats = {attempts: {}, mistakes: []};
   let session;
   let clock;
@@ -72,6 +74,7 @@
     byId('category-label').hidden = !practical;
     category.disabled = !practical;
     byId('full-exam').hidden = !practical;
+    byId('topic-settings').hidden = !practical;
     byId('instructor-format').hidden = !practical;
     const all = bank();
     ticket.replaceChildren(...Array.from({length: Math.ceil(all.length / ticketSize)}, (_, i) =>
@@ -97,7 +100,11 @@
     const fullExam = mode === 'full-exam';
     if (fullExam) {
       if (role.value !== 'instructor' || all.length < instructorExam.count) return;
-      selected = shuffle(all).slice(0, instructorExam.count);
+      const shuffled = shuffle(all);
+      const required = instructorTopics.flatMap(topic =>
+        shuffled.filter(question => question.topic === topic).slice(0, instructorExam.questionsPerTopic));
+      const remaining = shuffled.filter(question => !instructorTopics.includes(question.topic));
+      selected = shuffle([...required, ...remaining.slice(0, instructorExam.count - required.length)]);
       mode = 'exam';
     } else if (mode === 'exam') {
       const specialized = shuffle(all.filter(q => q.track !== 'common'));
@@ -106,6 +113,8 @@
       const commonCount = Math.min(common.length, Math.floor(count / 2));
       const pool = [...specialized.slice(0, count - commonCount), ...common];
       selected = shuffle(pool.slice(0, count));
+    } else if (mode === 'topic') {
+      selected = shuffle(all.filter(question => question.topic === topic.value));
     } else if (mode === 'review') {
       selected = all.filter(q => stats.mistakes.includes(q.id));
     } else {
@@ -243,7 +252,7 @@
         mistakes.delete(q.id);
         continue;
       }
-      if (answered) mistakes.add(q.id);
+      if (answered || session.fullExam) mistakes.add(q.id);
       const li = document.createElement('li');
       const title = document.createElement('strong');
       title.textContent = q.text + ' ';
@@ -252,7 +261,7 @@
       corrections.append(li);
     }
     const count = session.answers.size;
-    if (count || timedOut) {
+    if (count || timedOut || session.fullExam) {
       stats.attempts[scope] = {count: attempt.count + 1, correct: attempt.correct + correct, answered: attempt.answered + count};
       stats.mistakes = [...mistakes];
       try { localStorage.setItem(storageKey, JSON.stringify(stats)); } catch { /* Keep this visit's statistics. */ }
@@ -262,7 +271,8 @@
         ? 'Пробний іспит складено. ' : 'Пробний іспит не складено. ')
       : '';
     byId('score').textContent = verdict + (timedOut ? 'Час вичерпано. ' : '') + 'Правильних відповідей: ' + correct
-      + ' із ' + session.questions.length + ' · Помилок: ' + (count - correct) + ' · Без відповіді: ' + (session.questions.length - count) + '.';
+      + ' із ' + session.questions.length + ' · Помилок: ' + (count - correct) + ' · Без відповіді: ' + (session.questions.length - count)
+      + (session.fullExam ? ' · Зараховано помилок: ' + (session.questions.length - correct) : '') + '.';
     byId('corrections').replaceChildren(corrections);
     session = null;
     questionPanel.hidden = true;

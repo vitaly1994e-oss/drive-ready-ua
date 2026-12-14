@@ -56,7 +56,7 @@
         </label>
       </div>
       <p id="att-scope" class="muted"></p>
-      <p id="att-instructor-format" class="muted">Для інструкторів: 60 випадкових запитань за 60 хвилин, до 6 помилок. Пропуски зараховуються як помилки. Запитання навчальні, укладені за відкритими джерелами.</p>
+      <p id="att-instructor-format" class="muted">Навчальний формат: 60 запитань за 60 хвилин, до 6 помилок із пропусками. У кожній спробі є питання про вантажівки, автобуси, ОСЦПВ і домедичну допомогу.</p>
       <details class="att-exam-settings">
         <summary>Налаштування короткої симуляції</summary>
         <p class="muted" id="att-settings-note">Навчальні значення. Змініть їх, якщо маєте підтверджені умови від свого сервісного центру. Кількість питань обмежена вибраною добіркою.</p>
@@ -71,6 +71,20 @@
         <button class="button" type="submit" value="exam">Симуляція з таймером</button>
         <button class="button" type="submit" id="att-review" value="review" formnovalidate>Робота над помилками</button>
       </div>
+      <details id="att-topic-settings" class="att-exam-settings">
+        <summary>Тренуватися за темою</summary>
+        <div class="att-filters">
+          <label for="att-topic">Тема
+            <select id="att-topic" class="field">
+              <option value="truck">Вантажівки та причепи</option>
+              <option value="bus">Автобуси та перевезення пасажирів</option>
+              <option value="insurance">ОСЦПВ та дії після ДТП</option>
+              <option value="aid">Домедична допомога</option>
+            </select>
+          </label>
+        </div>
+        <div class="att-actions"><button class="button" type="submit" value="topic" formnovalidate>Відкрити тему</button></div>
+      </details>
     </form>
     <section id="att-question-panel" aria-labelledby="att-question" hidden>
       <div class="att-progress"><p id="att-position" class="muted"></p><p id="att-timer" class="muted" role="timer"></p></div>
@@ -134,7 +148,7 @@
       <li><a href="https://zakon.rada.gov.ua/laws/show/1306-2001-%D0%BF#Text">Правила дорожнього руху України</a></li>
       <li><a href="https://hsc.gov.ua/index/poslugi/vidacha-posvidchennya-vodiya/pitannya-ta-ispit-z-pdr/">Офіційні питання ГСЦ МВС для кандидатів у водії · додаткова практика ПДР</a></li>
     </ul>
-    <p class="muted">Джерела перевірено 13 грудня 2026 року.</p>
+    <p class="muted">Джерела перевірено 14 грудня 2026 року.</p>
   </section>
 </main>
 <footer id="site-footer"></footer>
