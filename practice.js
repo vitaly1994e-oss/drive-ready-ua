@@ -72,7 +72,6 @@
     $('#next').classList.toggle('hidden', !finished);
     $('#next').textContent = finished ? 'Повторити' : 'Наступна ситуація →';
     $('#speak').classList.toggle('hidden', finished);
-    $('#practice-booking').classList.toggle('hidden', !finished);
     $('#feedback').textContent = '';
     $('#feedback').classList.remove('feedback');
     $('#answers').replaceChildren();

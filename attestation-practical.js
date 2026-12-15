@@ -32,7 +32,8 @@
   const available = Object.keys(vehicleGroups);
   category.replaceChildren(...available.map(value => new Option(value, value)));
   const requested = new URLSearchParams(location.search).get('practiceCategory');
-  category.value = available.includes(requested) ? requested : theoryCategory.value;
+  const hasRequestedCategory = available.includes(requested);
+  category.value = hasRequestedCategory ? requested : theoryCategory.value;
 
   function save() {
     try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch { /* Keep the current exercise usable. */ }
@@ -78,7 +79,7 @@
     redraw();
   });
   theoryCategory.addEventListener('change', () => {
-    if (categoryChosen || requested) return;
+    if (categoryChosen || hasRequestedCategory) return;
     category.value = theoryCategory.value;
     redraw();
   });

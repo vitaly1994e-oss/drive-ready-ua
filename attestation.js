@@ -20,6 +20,7 @@
   const minutesInput = byId('exam-minutes');
   const feedback = byId('feedback');
   const storageKey = 'dru-attestation-v1';
+  const activeExamKey = 'dru-attestation-active-exam-v1';
   const ticketSize = 6;
   const defaultExamSize = 10;
   const instructorExam = {count: 60, minutes: 60, maxErrors: 6, questionsPerTopic: 6};
@@ -129,13 +130,76 @@
       finishPending: false,
       deadline: mode === 'exam' ? Date.now() + (fullExam ? instructorExam.minutes : Number(minutesInput.value || 12)) * 60_000 : null,
     };
+    saveActiveExam();
+    showSession();
+  }
+
+  function saveActiveExam() {
+    if (!session.fullExam) return;
+    try {
+      sessionStorage.setItem(activeExamKey, JSON.stringify({
+        category: category.value,
+        ids: session.questions.map(question => question.id),
+        order: [...session.optionOrder],
+        selections: [...session.selections],
+        index: session.index,
+        deadline: session.deadline,
+      }));
+    } catch { /* The attempt remains usable in this tab. */ }
+  }
+
+  function clearActiveExam() {
+    try { sessionStorage.removeItem(activeExamKey); } catch { /* Storage is optional. */ }
+  }
+
+  function restoreActiveExam() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(activeExamKey));
+      if (!saved) return;
+      if (!categories.includes(saved.category) || !Number.isFinite(saved.deadline)
+        || !Array.isArray(saved.ids) || new Set(saved.ids).size !== instructorExam.count
+        || saved.ids.length !== instructorExam.count || !Number.isInteger(saved.index)
+        || saved.index < 0 || saved.index >= saved.ids.length) return clearActiveExam();
+
+      category.value = saved.category;
+      const available = new Map(bank().map(question => [question.id, question]));
+      const restored = saved.ids.map(id => available.get(id));
+      const optionOrder = new Map(saved.order);
+      const selections = new Map(saved.selections);
+      const answers = new Map();
+      for (const question of restored) {
+        const order = question && optionOrder.get(question.id);
+        if (!Array.isArray(order) || order.length !== question.answers.length
+          || new Set(order).size !== order.length || order.some(answer => !question.answers.includes(answer))) {
+          return clearActiveExam();
+        }
+        if (selections.has(question.id)) {
+          const answer = selections.get(question.id);
+          if (!order.includes(answer)) return clearActiveExam();
+          answers.set(question.id, answer === question.answers[0]);
+        }
+      }
+      session = {
+        mode: 'exam', fullExam: true, questions: restored, index: saved.index,
+        selections, answers, optionOrder, deadline: saved.deadline,
+      };
+      refreshSetup();
+      showSession();
+    } catch { clearActiveExam(); }
+  }
+
+  function showSession() {
     setup.hidden = true;
     result.hidden = true;
+    if (session.deadline && Date.now() >= session.deadline) {
+      finish(true);
+      return;
+    }
     questionPanel.hidden = false;
     renderQuestion();
     if (session.deadline) {
       tick();
-      clock = setInterval(tick, 250);
+      if (session) clock = setInterval(tick, 250);
     }
   }
 
@@ -196,6 +260,7 @@
     if (!session || index < 0 || index >= session.questions.length) return;
     if (session.deadline && Date.now() >= session.deadline) return finish(true);
     session.index = index;
+    saveActiveExam();
     renderQuestion();
   }
 
@@ -219,6 +284,7 @@
     const correct = answer === q.answers[0];
     session.answers.set(q.id, correct);
     session.selections.set(q.id, answer);
+    saveActiveExam();
     if (session.mode === 'exam') {
       clearFinishNotice();
       for (const option of options.children) option.setAttribute('aria-pressed', String(option === button));
@@ -240,6 +306,7 @@
   function finish(timedOut = false) {
     if (!session) return;
     clearInterval(clock);
+    if (session.fullExam) clearActiveExam();
     const scope = selectedScope();
     const attempt = stats.attempts[scope] || {count: 0, correct: 0, answered: 0};
     const mistakes = new Set(stats.mistakes);
@@ -321,4 +388,5 @@
     role.focus();
   });
   refreshSetup();
+  restoreActiveExam();
 })();
