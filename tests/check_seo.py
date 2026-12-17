@@ -9,8 +9,8 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 SITES = {
-    'https://drive-ready-ua.onrender.com': ROOT,
-    'https://drive-time-booking-ov62.onrender.com': ROOT / 'booking/public',
+    'drive-ready': ('https://drive-ready-ua.onrender.com', ROOT),
+    'legacy-booking': ('https://drive-time-booking-ov62.onrender.com', ROOT / 'booking/public'),
 }
 NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 
@@ -58,12 +58,20 @@ def check(origin, directory, live):
     print(f'OK: {origin} — {len(urls)} canonical pages')
 
 
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--live', action='store_true')
-    args = parser.parse_args()
-    if args.live:
-        booking = next(reversed(SITES))
-        assert json.loads(download(booking + '/health')[0])['ok'] is True
-    for origin, directory in SITES.items():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--live', action='store_true',
+                        help='check the active public site by default instead of the checkout')
+    parser.add_argument('--site', choices=tuple(SITES),
+                        help='check only this site; legacy booking is opt-in for live checks')
+    args = parser.parse_args(argv)
+    selected = (args.site,) if args.site else ('drive-ready',) if args.live else tuple(SITES)
+    for name in selected:
+        origin, directory = SITES[name]
+        if args.live and name == 'legacy-booking':
+            assert json.loads(download(origin + '/health')[0])['ok'] is True
         check(origin, directory, args.live)
+
+
+if __name__ == '__main__':
+    main()
