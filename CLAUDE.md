@@ -6,9 +6,9 @@
 
 ## Проверки и выпуск
 
-Выполни `python3 tests/validate.py`, `python3 tests/check_seo.py` и `npm --prefix booking test`. Полные сценарии запускаются в `.github/workflows/validate.yml` и `.github/workflows/booking-check.yml`. В CI записи зависимости устанавливаются через `npm ci`. Проверку двух рабочих сайтов запускай через `python3 tests/check_seo.py --live`. После слияния ежедневный мониторинг запускается в 05:41 UTC.
+Выполни `python3 tests/validate.py`, `python3 tests/check_seo.py` и `npm --prefix booking test`. Полные сценарии запускаются в `.github/workflows/validate.yml` и `.github/workflows/booking-check.yml`. В CI записи зависимости устанавливаются через `npm ci`. Активный статический сайт проверяй через `python3 tests/check_seo.py --live`. Для отдельной диагностики отключённого сервиса записи используй `python3 tests/check_seo.py --live --site legacy-booking`; он не входит в ежедневный мониторинг. После слияния ежедневный мониторинг запускается в 05:41 UTC.
 
-Render публикует два существующих сервиса из `main`: статический `drive-ready-ua` и `drive-time-booking-ov62` с корнем `booking` и проверкой `/health`. Сливай после зелёных проверок PR. Для автоматического барьера перед выпуском настрой **After CI Checks Pass** в обоих сервисах. Для сервиса записи используй `npm ci --omit=dev` как команду сборки после появления lockfile в `main`.
+Render публикует статический `drive-ready-ua` из `main`. Отдельный `drive-time-booking-ov62` с корнем `booking` и проверкой `/health` приостановлен; не возобновляй его для диагностики. Сливай после зелёных проверок PR. Для автоматического барьера перед выпуском настрой **After CI Checks Pass** в обоих сервисах. Для сервиса записи используй `npm ci --omit=dev` как команду сборки после появления lockfile в `main`.
 
 При регрессии используй предыдущий рабочий деплой нужного сервиса в Render → Events → Rollback, запусти публичную проверку и подготовь revert PR. Откат версии приложения не требует восстановления или очистки базы.
 
