@@ -333,13 +333,14 @@
       stats.mistakes = [...mistakes];
       try { localStorage.setItem(storageKey, JSON.stringify(stats)); } catch { /* Keep this visit's statistics. */ }
     }
+    const wrong = count - correct;
+    const unanswered = session.questions.length - count;
     const verdict = session.fullExam
-      ? (session.questions.length - correct <= instructorExam.maxErrors
+      ? (unanswered === 0 && wrong <= instructorExam.maxErrors
         ? 'Пробний іспит складено. ' : 'Пробний іспит не складено. ')
       : '';
     byId('score').textContent = verdict + (timedOut ? 'Час вичерпано. ' : '') + 'Правильних відповідей: ' + correct
-      + ' із ' + session.questions.length + ' · Помилок: ' + (count - correct) + ' · Без відповіді: ' + (session.questions.length - count)
-      + (session.fullExam ? ' · Зараховано помилок: ' + (session.questions.length - correct) : '') + '.';
+      + ' із ' + session.questions.length + ' · Помилок: ' + wrong + ' · Без відповіді: ' + unanswered + '.';
     byId('corrections').replaceChildren(corrections);
     session = null;
     questionPanel.hidden = true;

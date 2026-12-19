@@ -415,6 +415,38 @@ try {
  await mp.goto(root+'/attestation.html?mockExam=1#training');
  assert.match(await mp.locator('#att-score').innerText(),/Час вичерпано.*Без відповіді: 59/);
  assert.equal(await mp.evaluate(()=>sessionStorage.getItem('dru-attestation-active-exam-v1')),null);
+ await mp.locator('#att-restart').click();
+ for (const resumeAndExpire of [true, false]) {
+  await mp.locator('#att-category').selectOption('B');
+  await mp.getByRole('button',{name:'Пробний іспит інструктора'}).click();
+  await mp.evaluate(() => {
+   document.querySelector('#att-next').click(); // Leave question 1 blank.
+   for (let i = 1; i < 60; i++) {
+    const question = document.querySelector('#att-question').textContent;
+    const entry = attestationQuestions.find(q => q[2] === question);
+    [...document.querySelectorAll('#att-options button')].find(button => button.textContent === entry[3][0]).click();
+    if (i < 59) document.querySelector('#att-next').click();
+   }
+  });
+  if (resumeAndExpire) {
+   await mp.clock.fastForward('01:15');
+   await mp.reload();
+   assert.match(await mp.locator('#att-position').innerText(),/Питання 60 із 60.*Відповідей: 59/);
+   assert.match(await mp.locator('#att-timer').innerText(),/Час: 58:/);
+   assert.equal(await mp.getByRole('button',{name:'Питання 1, без відповіді',exact:true}).count(),1);
+   await mp.clock.fastForward('59:00');
+  } else {
+   await mp.locator('#att-finish').click();
+   assert.match(await mp.locator('#att-finish-note').innerText(),/Без відповіді: 1/);
+   await mp.getByRole('button',{name:'Підтвердити здачу'}).click();
+  }
+  const verdict = await mp.locator('#att-score').innerText();
+  assert.match(verdict,/Пробний іспит не складено/);
+  assert.match(verdict,/Правильних відповідей: 59 із 60 · Помилок: 0 · Без відповіді: 1\./);
+  assert.equal(verdict.includes('Час вичерпано'),resumeAndExpire);
+  assert.equal(await mp.evaluate(()=>sessionStorage.getItem('dru-attestation-active-exam-v1')),null);
+  await mp.locator('#att-restart').click();
+ }
  await mp.goto(root+'/attestation.html?practiceCategory=INVALID#instructor-practical');
  await mp.locator('#att-category').selectOption('D');
  assert.equal(await mp.locator('#att-drive-category').inputValue(),'D');
