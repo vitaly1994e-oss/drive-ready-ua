@@ -189,6 +189,33 @@ try {
  assert.match(await page.locator('#score').innerText(),/1 із 14/);
  await page.reload();
  assert.equal(await page.locator('#items input[type=checkbox]').first().isChecked(),true);
+ const checklistFallback = await browser.newContext({javaScriptEnabled:false,viewport:{width:375,height:700}});
+ try {
+  const fallback = await checklistFallback.newPage();
+  assert.equal((await fallback.goto(root+'/exam-checklist.html')).status(),200);
+  assert.equal(await fallback.getByRole('heading',{level:2}).count(),3);
+  assert.equal(await fallback.getByRole('checkbox').count(),14);
+  await fallback.keyboard.press('Tab');
+  await fallback.keyboard.press('Tab');
+  assert.equal(await fallback.getByRole('checkbox').first().evaluate(el=>el===document.activeElement),true);
+  await fallback.keyboard.press('Space');
+  assert.equal(await fallback.getByRole('checkbox').first().isChecked(),true);
+  assert.equal(await fallback.locator('#reset').isVisible(),false);
+  await fallback.emulateMedia({media:'print'});
+  assert.equal(await fallback.getByRole('checkbox').last().isVisible(),true);
+ } finally {await checklistFallback.close();}
+ await page.evaluate(()=>localStorage.setItem('drive-checklist-v1', JSON.stringify(Array.from({length:14},(_,i)=>i===4||i===13))));
+ await page.reload();
+ assert.equal(await page.getByRole('checkbox',{name:'Дотримуватися дозволеної швидкості та безпечної дистанції'}).isChecked(),true);
+ assert.equal(await page.getByRole('checkbox',{name:'Перевірити безпеку перед відкриванням дверей'}).isChecked(),true);
+ assert.match(await page.locator('#score').innerText(),/2 із 14/);
+ await page.evaluate(()=>{window.print=()=>{window.checklistPrinted=true};});
+ await page.locator('#print').click();
+ assert.equal(await page.evaluate(()=>window.checklistPrinted),true);
+ await page.locator('#reset').click();
+ await page.reload();
+ assert.equal(await page.locator('#items input:checked').count(),0);
+ assert.match(await page.locator('#score').innerText(),/0 із 14/);
  await page.goto(root+'/profile.html');
  assert.ok(Number(await page.locator('#total').innerText())>=2);
  await page.locator('#export').click();
